@@ -14,7 +14,9 @@ from sklearn.model_selection import StratifiedGroupKFold
 from src.data import CLASSES, images_for, work_dir
 
 SEED = 42
-MIN_PATIENTS = 4  # per class, in validation and in test
+N_FOLDS = 5       # 60/20/20: with only 9 ACR5 patients, 7 folds leaves 1 per class in val/test
+MIN_PATIENTS = 2  # per class, in validation and in test
+MAX_SEEDS = 100
 
 
 def assign_splits(df, n_folds, seed=SEED):
@@ -35,14 +37,17 @@ def patients_per_class(df, split_of):
 
 
 def make_split(df):
-    """Try 7 folds (about 70/15/15). If a class has fewer than 4 patients in validation
-    or test, metrics on that class would be too noisy: fall back to 5 folds (60/20/20)."""
-    for n_folds in (7, 5):
-        split_of = assign_splits(df, n_folds)
-        counts = patients_per_class(df, split_of).reindex(columns=CLASSES, fill_value=0)
+    """5 folds. Each class needs at least 2 patients in validation and in test, otherwise
+    its F1 there rests on a single patient. If seed 42 does not give that, try 43, 44...
+    and keep the first that works. Decided from patient counts only, before any training."""
+    for seed in range(SEED, SEED + MAX_SEEDS):
+        split_of = assign_splits(df, N_FOLDS, seed)
+        counts = patients_per_class(df, split_of).reindex(index=["train", "val", "test"],
+                                                         columns=CLASSES, fill_value=0)
         if counts.loc[["val", "test"]].min().min() >= MIN_PATIENTS:
-            break
-    return split_of, n_folds, counts
+            return split_of, seed, counts
+    raise SystemExit(f"no seed in {SEED}..{SEED + MAX_SEEDS - 1} gives {MIN_PATIENTS} patients "
+                     "per class in validation and test")
 
 
 def summary(df, split_of):
@@ -56,13 +61,17 @@ def summary(df, split_of):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", choices=["fake", "real"], default="fake")
+    parser.add_argument("--preview", action="store_true",
+                        help="use all slices and write nothing (before the review is done)")
     args = parser.parse_args()
-    df = images_for(args.data, "selected")
-    split_of, n_folds, _ = make_split(df)
-    out = work_dir(args.data) / "splits.csv"
-    pd.DataFrame(sorted(split_of.items()), columns=["patient", "split"]).to_csv(out, index=False)
+    df = images_for(args.data, "all" if args.preview else "selected")
+    split_of, seed, _ = make_split(df)
+    out = "preview, nothing written"
+    if not args.preview:
+        out = work_dir(args.data) / "splits.csv"
+        pd.DataFrame(sorted(split_of.items()), columns=["patient", "split"]).to_csv(out, index=False)
     images, patients = summary(df, split_of)
-    print(f"{n_folds} folds -> {out}\nimages:\n{images}\npatients:\n{patients}")
+    print(f"{N_FOLDS} folds, seed {seed} -> {out}\nimages:\n{images}\npatients:\n{patients}")
 
 
 if __name__ == "__main__":

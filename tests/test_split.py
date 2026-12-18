@@ -26,4 +26,10 @@ def test_all_classes_in_every_split():
 def test_same_seed_same_split():
     df = images_for("fake", "selected")
     assert assign_splits(df, 5) == assign_splits(df, 5)
-    assert make_split(df)[0] == make_split(df)[0]
+    assert make_split(df)[:2] == make_split(df)[:2]
+
+
+def test_at_least_2_patients_per_class_in_val_and_test():
+    df = images_for("fake", "selected")
+    _, _, counts = make_split(df)
+    assert counts.loc[["val", "test"]].min().min() >= 2

@@ -88,6 +88,59 @@ def check_images(df, rng):
           f"other index: median {np.median(other):.3f} (n={len(other)})")
 
 
+def thumbnail(path, size=32):
+    """Small zero-mean, unit-norm version of an image: a dot product between two
+    thumbnails is their correlation, so all pairs can be compared quickly."""
+    with Image.open(path) as img:
+        t = np.asarray(img.convert("L").resize((size, size), Image.BILINEAR), dtype=np.float32).ravel()
+    t = t - t.mean()
+    return t / max(np.linalg.norm(t), 1e-6)
+
+
+def check_cross_class(df, near=0.99):
+    """Images that appear in more than one class folder, as exact copies (file hash) or
+    near-identical images (thumbnail correlation >= near). Same-patient pairs (the two
+    breasts of one patient can have different classes) are reported apart from
+    different-patient pairs. Prints counts only."""
+    import hashlib
+    df = df.reset_index(drop=True)
+    df["md5"] = [hashlib.md5(open(p, "rb").read()).hexdigest() for p in df["path"]]
+    groups = df.groupby("md5").filter(lambda g: g["folder_cls"].nunique() > 1).groupby("md5")
+    same = sum(g["patient"].nunique() == 1 for _, g in groups)
+    print(f"exact copies in several classes: {sum(len(g) for _, g in groups)} images in "
+          f"{groups.ngroups} groups | same patient: {same} groups, different patients: "
+          f"{groups.ngroups - same} groups")
+
+    # Same patient, phase and index in two classes: full-resolution correlation.
+    keys = ["patient", "phase", "index"]
+    multi = df.groupby(keys).filter(lambda g: g["folder_cls"].nunique() > 1)
+    corrs = []
+    for _, g in multi.groupby(keys):
+        a, b = (load_image(p) for p in g.drop_duplicates("folder_cls")["path"].iloc[:2])
+        h, w = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1])  # widths 226/227
+        corrs.append(np.corrcoef(a[:h, :w].ravel(), b[:h, :w].ravel())[0, 1])
+    corrs = np.array(corrs) if corrs else np.zeros(1)
+    print(f"same patient+phase+index in two classes: {len(multi.groupby(keys))} pairs | "
+          f"correlation median {np.median(corrs):.3f}, max {corrs.max():.3f}, "
+          f">= {near}: {int((corrs >= near).sum())}")
+
+    # All pairs across classes, on thumbnails.
+    thumbs = np.stack([thumbnail(p) for p in df["path"]])
+    cls, patient = df["folder_cls"].values, df["patient"].values
+    pairs_same, pairs_diff, images = 0, 0, set()
+    for start in range(0, len(df), 1000):
+        sim = thumbs[start:start + 1000] @ thumbs.T
+        i, j = np.nonzero(sim >= near)
+        i = i + start
+        keep = (i < j) & (cls[i] != cls[j])
+        i, j = i[keep], j[keep]
+        pairs_same += int((patient[i] == patient[j]).sum())
+        pairs_diff += int((patient[i] != patient[j]).sum())
+        images |= set(i) | set(j)
+    print(f"near-identical across classes (thumbnail corr >= {near}): {len(images)} images | "
+          f"pairs same patient: {pairs_same}, different patients: {pairs_diff}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", choices=["fake", "real"], default="fake")
@@ -96,6 +149,7 @@ def main():
     df = list_images(args.data)
     check_structure(df)
     check_images(df, np.random.default_rng(42))
+    check_cross_class(df)
 
 
 if __name__ == "__main__":

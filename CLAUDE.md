@@ -54,14 +54,23 @@ When the user says "start the next session" (or "start the next step", same mean
 
 Filename pattern: `ACR{class}_{patient}_W{phase}_{index}`, for example `ACR3_12_W4_7` (invented example).
 
-| Class | Images | Patient numbers seen |
-|---|---|---|
-| ACR2 | 3574 | 5 to 35 |
-| ACR3 | 4209 | 1 to 72 |
-| ACR4 | 2670 | 6 to 36 |
-| ACR5 | 2041 | 1 to 25 |
+| Class | Images | Patients | Patient numbers seen |
+|---|---|---|---|
+| ACR2 | 3574 | 17 | 5 to 35 |
+| ACR3 | 4209 | 20 | 1 to 72 |
+| ACR4 | 2670 | 12 | 6 to 36 |
+| ACR5 | 2041 | 9 | 1 to 25 |
 
-Total 12494 images, largest/smallest class about 2.1. Numbers may have gaps, so the real patient counts must be computed.
+Total 12494 images, largest/smallest class about 2.1. **Checked in 1A (numbers only):**
+- **36 distinct patients**, 22 of them in two classes, so 58 cases. **1612 slices.**
+- All 12494 filenames match the pattern, and the class in the name always matches the folder.
+- **Side letters:** 5 ACR3 patients have `d` or `g` after their number (droite / gauche, 757 files each). The patient is still the number only. The slice key includes the letter.
+- **Missing phases:** 56 cases have W0 to W7. One case has only W4 to W7 and one has W1, W2, W5, W6, W7, so **2 cases have no W0**: their slices get no score and are reviewed on the early phase only. 11 of the 1612 slices miss a phase that their case has.
+- Images are 226 or 227 x 311, 8-bit grayscale JPEG. All phases of a slice have the same size.
+- W0 is darker at the 99th percentile than the phases after injection (ratio 1.14 to 1.19), and W1 to W7 correlate at 0.94 to 0.95 with each other. So W0 is treated as the only phase before injection and the subtraction is used. About 55% of images reach 255 (the conversion probably cut the brightest values).
+- **No duplicates across classes:** 0 exact copies (file hash) and 0 near-identical images (thumbnail correlation >= 0.99), for both same-patient and different-patient pairs. For the same patient, phase and index in two classes, the correlation is at most 0.49 (two different breasts).
+
+**Split rule (decided 18 December, from patient counts only, before any training):** 5 folds (60/20/20), at least 2 patients per class in validation and in test. If seed 42 does not give that, try 43, 44... and keep the first seed that works.
 
 **Confirmed by the professor (18 December):**
 - The second field is the patient. The same number in two classes **can be the same patient**, because each breast can have its own ACR class. So the same number always goes in one split.
@@ -69,12 +78,12 @@ Total 12494 images, largest/smallest class about 2.1. Numbers may have gaps, so 
 - The last number is the index of the image after DICOM to JPEG conversion and separation of the two breasts. One image shows one breast.
 - The lesion is **not visible on every image**. It depends on the slice, the phase and the breast. **The student must identify the images that contain it** (see "Lesion selection").
 
-**Assumed, to check in 1A:** `W0` is the only phase before injection, and the same index shows the same slice and breast in every phase.
+**Checked in 1A:** `W0` is the only phase before injection, and the same index shows the same slice and breast in every phase (see the numbers above).
 
 **Vocabulary used in the code**
 - *patient*: the second field. Used for the split.
 - *case*: class + patient. Used for selection and for the per-patient result.
-- *slice*: class + patient + index, across all its phases.
+- *slice*: class + patient + side letter + index, across all its phases.
 
 Images of one patient look very similar, so always report patients as well as images.
 
@@ -164,7 +173,7 @@ report/rapport.md     report/private/ (git-ignored, final Word/PDF)
 - `eda.py`: images and patients per class, images per patient, sizes, formats, intensities, quality (corrupted, nearly empty or blurry images), exact duplicates (file hash). Charts plus a grid of examples (private).
 - `select_slices.py` and `review.py`, as described in "Lesion selection". Test on fake data that slices containing the shape get the highest scores.
 - The user tests `review.py` on fake data himself before starting on the real images.
-- `split.py`: on the selected slices, about 70/15/15 with `StratifiedGroupKFold` (7 folds: one test, one validation, the rest train), grouped by patient. If any class has fewer than 4 patients in validation or test, use 5 folds (60/20/20) and explain why.
+- `split.py`: on the selected slices, grouped by patient, following the split rule in "The real dataset" (5 folds, at least 2 patients per class in validation and test).
 - Preprocessing: grayscale, clip to the image's 1st-99th percentiles, scale to 0-1, resize to 224x224 with padding, 3 channels, ImageNet normalisation.
 - Light augmentation, train only: horizontal flip, rotation up to 10 degrees, small brightness/contrast change. No vertical flip (anatomically unrealistic). The horizontal flip is justified by left and right breasts.
 - Tests: no patient or duplicate in two splits, all classes in every split, same seed gives the same split.
@@ -254,7 +263,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 - [x] 1A Setup — venv (torch 2.14.1+cu126, RTX 3050 OK), real format: 0 bad names, 36 patients (22 in 2 classes), ACR5 only 9 patients, 5 ACR3 patients have d/g side letter, 2 cases without W0.
   Phases same size, post phases 15-19% brighter at p99 than W0: subtraction usable (see docs/decisions.md).
 - [x] 1B Data code — eda, select_slices (fake: lesion slices all score above others), review (keys/back/resume checked headless; user still to test by hand), split, preprocessing, augmentation, 10 tests pass.
-  Split falls back to 5 folds on fake; real ACR5 has 9 patients, so >=4 per class in val and test is impossible: decide in 3A.
+  Split rule changed on 18 Dec: 5 folds, >=2 patients per class in val/test, seed search from 42. No cross-class duplicates in the real data.
 - [x] 1C Models and training — SmallCNN, ResNet18 (frozen BN kept in eval), train.py (AMP, AdamW, early stop, MLflow, curves). All 6 configs train on fake.
   Same seed gives identical epoch logs. e3c `class_weights` must be set to the e3a/e3b winner in 3B.
 - [x] 1D Evaluation — evaluate.py: per-class metrics, macro/weighted-F1, confusion matrix, majority baseline, per-case result, --final for test, --compare, --note, --export (real only).
