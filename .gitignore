@@ -1,0 +1,13 @@
+# Data and results that must never reach GitHub (confidentiality)
+data/
+models/
+outputs/private/
+report/private/
+mlflow.db
+mlruns/
+mlartifacts/
+# Environment
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc

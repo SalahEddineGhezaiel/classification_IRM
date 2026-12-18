@@ -1,0 +1,268 @@
+# Breast MRI classification (ACR2 / ACR3 / ACR4 / ACR5)
+
+Academic project: Projet semestriel 4, Sujet 1, Dr.Ing Rihab Laajili, Polytechnique Sousse.
+- **Deadline: Friday 1 January 2027** on Google Classroom, -1 point per day late.
+- Oral defence during exam week, with a live demo.
+- One student, working alone. He knows Python, ML and some computer vision (YOLO), but is not an expert.
+- Machine: RTX 3050, 4 GB VRAM. Everything runs locally.
+- **The real dataset arrived on 17 December** and is in `data/raw/`. Sessions 1 and 2 still build and test the code on small fake images, which Claude is allowed to view. Session 3 uses the real data.
+- Full requirements: `docs/cahier_des_charges.pdf`. If this file and the PDF disagree, the PDF wins.
+
+## How to work (read this first, every time)
+
+When the user says "start the next session" (or "start the next step", same meaning):
+1. Read **Progress** at the bottom. Continue from the first unchecked part.
+2. Say in 3 lines what you will do, then do all parts of that session in order without asking for approval between them. Stop only where the plan says **STOP**, or if you are blocked.
+3. After each part (1A, 1B...): run its check, tick it, write at most 2 lines in Progress, commit **locally**. Do not push.
+4. At the end of the session, print a **review report** and wait. The user has it checked before pushing. It contains:
+   - what was built, file by file, one line each
+   - the real output of `pytest` and of the main commands (short, not paraphrased)
+   - the results table, if there is one, marked FAKE or REAL
+   - anything that differs from this plan, and anything not working or not verified
+   - the output of `git status --short` and `git ls-files`, with any patient ID masked
+5. If the user sends corrections: fix them, rerun the checks, commit, and show a short updated report.
+6. When the user says "approved": check that no data, model or private figure is tracked by git, update Progress, commit, push to `origin`, and tell him he can `/clear`.
+
+**Saving context**
+- Read only the files you need. Do not re-read files you just wrote.
+- Training prints one line per epoch to a log file, not to the terminal. Read only the final summary.
+- If the context is getting full, finish the current part, update Progress, commit locally and tell the user to `/clear` and say "start the next session". Work resumes at the next unchecked part.
+
+## Rules that are never broken
+
+**Data confidentiality (required by the cahier des charges)**
+- Never open or view a real image, or a figure containing one. Viewing sends it to an external service. Run local scripts and read only numbers. Fake images may be viewed.
+- Never print real filenames, patient IDs or DICOM headers. Print masked patterns (letters become `A`, digits become `9`).
+- Never upload the real data anywhere (Colab, Kaggle, Drive, GitHub).
+- `.gitignore` is created and committed before anything else. Never use `git add -f`.
+- Figures containing MRI images go in `outputs/private/` (git-ignored). Charts without images go in `outputs/figures/`.
+- The report must show MRI examples and Grad-CAM maps, so the final Word/PDF report contains real images: it goes in `report/private/` (git-ignored) and is submitted only on Google Classroom. `rapport.md` on GitHub only contains links to those figures, never the images.
+
+**Scientific rigour**
+- Split by **patient**, never by image.
+- Augmentation and class weights use the **train set only**.
+- Choose models with **validation macro-F1**. The test set is used once, at the end.
+- **Results from fake images never appear in the report, README or slides.** Never invent or adjust a number. Poor real results are reported honestly.
+- Fixed seed (42) for Python, NumPy and PyTorch, deterministic settings where possible, exact versions in `requirements.txt`.
+
+**Simplicity**
+- Short functions, clear names, comments that explain *why*. The student will learn this code afterwards and must be able to explain it.
+- Code and comments in English, report in French.
+- Do not add: PyTorch Lightning, Hydra, Docker, FastAPI, a database, ensembles, Vision Transformers, GANs, automatic hyperparameter search.
+
+## The real dataset
+
+Filename pattern: `ACR{class}_{patient}_W{phase}_{index}`, for example `ACR3_12_W4_7` (invented example).
+
+| Class | Images | Patient numbers seen |
+|---|---|---|
+| ACR2 | 3574 | 5 to 35 |
+| ACR3 | 4209 | 1 to 72 |
+| ACR4 | 2670 | 6 to 36 |
+| ACR5 | 2041 | 1 to 25 |
+
+Total 12494 images, largest/smallest class about 2.1. Numbers may have gaps, so the real patient counts must be computed.
+
+**Confirmed by the professor (18 December):**
+- The second field is the patient. The same number in two classes **can be the same patient**, because each breast can have its own ACR class. So the same number always goes in one split.
+- `W0` to `W7` are the time phases of the dynamic MRI, before and after contrast injection.
+- The last number is the index of the image after DICOM to JPEG conversion and separation of the two breasts. One image shows one breast.
+- The lesion is **not visible on every image**. It depends on the slice, the phase and the breast. **The student must identify the images that contain it** (see "Lesion selection").
+
+**Assumed, to check in 1A:** `W0` is the only phase before injection, and the same index shows the same slice and breast in every phase.
+
+**Vocabulary used in the code**
+- *patient*: the second field. Used for the split.
+- *case*: class + patient. Used for selection and for the per-patient result.
+- *slice*: class + patient + index, across all its phases.
+
+Images of one patient look very similar, so always report patients as well as images.
+
+## Lesion selection (done by hand by the student)
+
+The professor asked the student to identify the images that really contain the lesion. This is a yes/no choice per slice. **No boxes and no outlines:** segmentation is a different subject.
+
+Lesions usually become brighter after contrast injection, so comparing a phase after injection with `W0` helps to find them. The lesion should stay at about the same place in all phases, so each **slice** is reviewed once and the choice applies to all its phases.
+
+1. `select_slices.py`: for each slice, subtract `W0` from an early phase after injection (`W1` or `W2`), smooth slightly, and compute an enhancement score (a high percentile of the positive difference inside the breast). The score is only a help. The script never removes a slice by itself.
+2. `review.py` (local matplotlib window, keyboard only): goes through **every** slice one by one and shows `W0`, the early phase and the difference side by side.
+   - Keys: `L` lesion visible, `N` no visible lesion, `U` unsure, `B` go back.
+   - Saves after each slice, can be stopped and resumed, shows progress.
+   - Random order. **Hides the class and patient number**, so the choice is not influenced by the label.
+3. Output `data/selection.csv`: class, patient, index, choice (lesion / none / unsure), score.
+4. Selected slices: lesion + unsure. If a case ends with fewer than 3 slices, its 3 highest-scoring slices are added, so no patient disappears. Report how many cases needed this.
+5. Training and evaluation use the selected slices, phases after injection only. The class always comes from the folder name.
+
+- The review is finished **before** any training on real data, and never changed after seeing model results.
+- Limits to write in the report: selected by a student, not a radiologist. Vessels and normal tissue also become brighter. ACR2 cases may have no clear lesion. JPEG conversion may have changed intensities.
+- If brightness is not comparable between phases, or indexes do not match, do not use the subtraction: tell the user, and review the early phase only.
+
+## Technical choices
+
+| Topic | Choice | Why (for the oral) |
+|---|---|---|
+| Framework | PyTorch + torchvision, CUDA build | Standard, pretrained models included |
+| Approach 1 | Small CNN, 4 conv blocks | Simple baseline learned only from our data |
+| Approach 2 | ResNet18 (ImageNet), frozen, new 4-class head | Small, suited to limited data and 4 GB VRAM |
+| Approach 3 | Fine-tuning ResNet18 in stages | Measures each change separately |
+| Main metric | Macro-F1 | All classes count equally, even rare ones |
+| Tracking | MLflow, local, `sqlite:///mlflow.db` | Recommended by the professor |
+| Explainability | Grad-CAM written by hand (~40 lines) | Can be explained line by line |
+| App | Streamlit | Listed in the cahier des charges |
+
+- 4 GB VRAM: 224x224 images, batch size 32, mixed precision. If memory runs out, use 16 for **all** experiments so they stay comparable.
+- About 12500 images: if loading is slower than the GPU, save the preprocessed 224x224 images once in `data/cache/` and train from there.
+- Other libraries: numpy, pandas, scikit-learn, matplotlib, pillow, pyyaml, pytest. Add pydicom only if the real images are DICOM.
+
+## Structure
+
+```
+configs/        one YAML per experiment
+data/fake/      generated images              (git-ignored)
+data/raw/       real ACR2/ ACR3/ ACR4/ ACR5/  (git-ignored)
+src/
+  make_fake_data.py   fake dataset, for testing the code only
+  data.py             load_image, get_patient_id, preprocessing, augmentation, Dataset
+  eda.py              statistics and figures
+  select_slices.py    enhancement score to help the review
+  review.py           local window to mark slices with a visible lesion
+  split.py            patient-level split
+  models.py           SmallCNN, build_resnet18
+  train.py            python -m src.train --config configs/x.yaml
+  evaluate.py         metrics, confusion matrix, comparison table
+  gradcam.py
+  predict.py          load the final model, predict one image (used by the app)
+app.py          Streamlit app
+tests/
+models/         checkpoints                   (git-ignored)
+outputs/figures/   outputs/private/ (git-ignored)
+docs/           cahier des charges, decisions.md, code_guide.md, oral_notes.md, experiments.csv
+report/rapport.md     report/private/ (git-ignored, final Word/PDF)
+```
+
+- `load_image()` and `get_patient_id()` are the only two functions that depend on the format of the real data. Keep them isolated.
+- Every script takes `--data fake` or `--data real`. Splits, checkpoints, figures and MLflow experiments are stored separately for each.
+- Training, evaluation and the app use the same preprocessing function.
+
+---
+
+# The plan: 4 sessions
+
+## Session 1 - The whole training pipeline, on fake data
+*Cahier des charges: parties A, B, C, E (code). Real data is only used for the format check in 1A.*
+
+**1A. Setup**
+- Structure, virtual environment, `requirements.txt`, git, `.gitignore` (`data/`, `models/`, `outputs/private/`, `report/private/`, `mlflow.db`, `mlruns/`, `mlartifacts/`).
+- Install the CUDA build of PyTorch and check that the RTX 3050 is detected.
+- `.claude/settings.json` denies reading `data/raw/**`, `outputs/private/**` and `report/private/**`.
+- Order matters: `.gitignore` and `.claude/settings.json` first, then run `git check-ignore data/raw` to prove the data is ignored, then the first commit.
+- Format check of the real data with a local script, text output only: folder names, number of images per class, extensions, dimensions, subfolders, **masked** filename patterns. Write `load_image()` and `get_patient_id()` for this format.
+- Parse every filename with one strict regex. Report how many do not match, whether the class in the name matches the folder, the real number of patients per class, how many patient numbers appear in several classes, and the phases and indexes per case. Check that each slice exists in all phases and that brightness is comparable between `W0` and the other phases (numbers only). **STOP** only if many files do not match the pattern.
+- `make_fake_data.py`: same folder and filename format as the real data, 4 classes, about 12 patients per class, 6 slices, phases W0 to W3, uneven class sizes, some patient numbers shared between classes. A simple shape that differs by class appears only on some slices and only after `W0`, plus noise.
+
+**1B. Data code**
+- `eda.py`: images and patients per class, images per patient, sizes, formats, intensities, quality (corrupted, nearly empty or blurry images), exact duplicates (file hash). Charts plus a grid of examples (private).
+- `select_slices.py` and `review.py`, as described in "Lesion selection". Test on fake data that slices containing the shape get the highest scores.
+- The user tests `review.py` on fake data himself before starting on the real images.
+- `split.py`: on the selected slices, about 70/15/15 with `StratifiedGroupKFold` (7 folds: one test, one validation, the rest train), grouped by patient. If any class has fewer than 4 patients in validation or test, use 5 folds (60/20/20) and explain why.
+- Preprocessing: grayscale, clip to the image's 1st-99th percentiles, scale to 0-1, resize to 224x224 with padding, 3 channels, ImageNet normalisation.
+- Light augmentation, train only: horizontal flip, rotation up to 10 degrees, small brightness/contrast change. No vertical flip (anatomically unrealistic). The horizontal flip is justified by left and right breasts.
+- Tests: no patient or duplicate in two splits, all classes in every split, same seed gives the same split.
+
+**1C. Models and training**
+- `SmallCNN`: 4 blocks (Conv 3x3, BatchNorm, ReLU, MaxPool) with 32, 64, 128, 256 filters, global average pooling, dropout, linear layer.
+- `build_resnet18(unfreeze)`: frozen backbone, or `layer4` unfrozen. Frozen BatchNorm layers stay in `eval()` mode, otherwise their statistics still change.
+- `train.py`: cross-entropy, AdamW, mixed precision, early stopping, best checkpoint on validation macro-F1. The checkpoint stores config, class order and preprocessing parameters. For every run, MLflow logs: architecture, all hyperparameters, preprocessing and augmentation used, loss and accuracy curves (train and validation), validation metrics, and a short written observation.
+
+| Config | What it is |
+|---|---|
+| `e1_cnn_scratch` | Approach 1 |
+| `e2_resnet18_frozen` | Approach 2 |
+| `e2_all_images` | Same as e2, trained on **all** images, evaluated on the same selected validation images. Shows the effect of the selection |
+| `e3a_finetune` | e2 + unfreeze `layer4`, small learning rate (1e-4, head 1e-3) |
+| `e3b_weighted` | e3a + class-weighted loss |
+| `e3c_augment` | best of e3a/e3b + stronger augmentation (small zoom and shift) and weight decay |
+
+**1D. Evaluation**
+- `evaluate.py`: accuracy, precision/recall/F1 per class, macro-F1, weighted-F1, confusion matrix, score of always predicting the largest class. Also one extra result per patient: average the scores of all images of a patient within a class, then predict (a *case*). Validation by default. The test set requires `--final`.
+- Comparison table with validation and test in separate columns. Export MLflow runs to `docs/experiments.csv` with the observations (real runs only).
+
+**Done when:** tests pass, and all 6 configs train and evaluate on fake data from start to finish.
+
+## Lesion review - Done by the user, between sessions 1 and 3
+- The user runs `select_slices.py` then `review.py` on the real data, a few hundred slices at a time. Session 2 can run in parallel.
+- Claude never opens the images. It may read the counts in `data/selection.csv`.
+- If this is the only unchecked item before session 2, continue with session 2.
+
+## Session 2 - Grad-CAM, app and everything that needs no data
+*Parties D and F (code), section 5.*
+
+**2A. Grad-CAM:** `gradcam.py` with hooks on the last block of `layer4`, or the last conv block for `SmallCNN`.
+
+**2B. App:** upload an image, display it, show the predicted class, 4 scores and the Grad-CAM overlay. Permanent message "Prototype académique. Non destiné au diagnostic médical." State that the model expects a phase after contrast injection, one breast per image. Load the model once, never train, clear error for an invalid file, do not save uploads. Check that it predicts the same as `evaluate.py`.
+
+**2C. State of the art** (in French, in the report): at least 3 papers from the PDF. Really open each one. If one is not accessible, say so and do not summarise from memory. Table: problem, architecture, dataset, metrics, results, contributions, limits. Separate **binary** (benign/malignant) from **multiclass ACR/BI-RADS** work.
+
+**2D. Report and README skeleton:** every section of 6.2, with the method, preprocessing, architectures and app already written. Justify every choice: each type of layer in the CNN, the loss, the optimizer, the main hyperparameters, why ResNet18, and the training strategy. Results marked `[À COMPLÉTER]`.
+
+**Done when:** the app runs with a fake-data model and only the parts that depend on real results are missing.
+
+## Session 3 - Real data and real results
+*Parties A to E, for real. **Starts only when `data/raw/` contains the real images.***
+
+**3A. Adapt and explore**
+- Confirm that `load_image()` and `get_patient_id()` work on every real image.
+- Check for shortcuts: if image size, borders or brightness differ clearly between classes, the model could learn that instead of the tissue. Report it.
+- Run `eda.py`. **STOP:** the user looks at the example grid and describes anything strange (text, black borders, different views).
+- Adjust preprocessing only if there is a reason, and write it in `docs/decisions.md`. Justify using or not using denoising.
+- **STOP** if the review is not finished. Then report lesion / none / unsure counts per class and per case, from `data/selection.csv`.
+- Run `split.py` and the tests. Report images **and** patients per class in each split. Very few patients in a set is a limitation to write down.
+
+**3B. Train**
+- Check that the model can overfit about 20 training images, to detect bugs.
+- Run e1, e2, e2_all_images, e3a, e3b, e3c. If classes are balanced, replace e3b with a learning-rate comparison.
+- Choose the final model with validation macro-F1 and write the reason in `docs/decisions.md` **before** using the test set. A change that did not help is still a valid result.
+
+**3C. Final test**
+- Run `evaluate.py --final` once on e1, e2 and the best e3. The chosen model does not change afterwards.
+- Grad-CAM on at least 2 correct images per class where possible, and at least 4 errors. **STOP:** the user describes where the model looks.
+
+**Done when:** all real results and figures exist and the app uses the final real model.
+
+## Session 4 - Finish and submit
+*Sections 6 and 7.*
+
+**4A. Report:** fill every `[À COMPLÉTER]` with real results. Analyse best and worst classes, confusions (neighbouring errors like ACR3/ACR4 versus serious ones like ACR5 predicted as ACR2), influence of the imbalance, overfitting **and** underfitting from the curves, impact of each Approach 3 change, Grad-CAM limits (a map is not a medically validated lesion location), limits of the lesion selection, difficulties, perspectives. Mention the use of AI tools. Cite the sources and licences of the pretrained model and libraries. Check every number against its source. Convert to Word or PDF with a script that inserts the private figures, into `report/private/`. The user checks the pages himself.
+
+**4B. Submission check:** finish the README, test installation in a fresh environment, check the whole git history for images or patient IDs, go through the cahier des charges line by line and list anything missing. Package for Google Classroom: code, final report, final model with its preprocessing parameters, app, GitHub link, plus `data/selection.csv` and `data/splits.csv` so the results can be reproduced. These two CSV files are never put on GitHub. Check that the app runs from the package.
+
+**4C. Learning material:** `docs/code_guide.md` explains each file in simple words, in the order data moves through the project. `docs/oral_notes.md` has about 30 likely professor questions with short answers using the real results.
+
+**Done when:** the package is ready to submit.
+
+## After submission - Understand the project
+When the user says "teach me the project": go through `docs/code_guide.md` one file at a time, in simple words. After each file ask 2 questions and correct the answers. Finish with a mock oral exam and the slides for the defence, covering every point of section 8, and a rehearsal of the live demo.
+
+---
+
+# Progress
+
+**Patient ID rule:** second field of the filename, same number = same patient (see "The real dataset")
+**Lesion review:** not started
+**Final model:** to fill in 3B
+
+- [ ] 1A Setup
+- [ ] 1B Data code
+- [ ] 1C Models and training
+- [ ] 1D Evaluation
+- [ ] Lesion review by the user (real data, after session 1, can be done during session 2)
+- [ ] 2A Grad-CAM
+- [ ] 2B App
+- [ ] 2C State of the art
+- [ ] 2D Report and README skeleton
+- [ ] 3A Adapt and explore (real data)
+- [ ] 3B Train (real data)
+- [ ] 3C Final test (real data)
+- [ ] 4A Report
+- [ ] 4B Submission check
+- [ ] 4C Learning material
