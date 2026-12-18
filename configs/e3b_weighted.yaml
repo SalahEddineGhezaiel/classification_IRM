@@ -1,0 +1,7 @@
+# e3a + class-weighted loss (weights from the train set)
+name: e3b_weighted
+model: resnet18
+unfreeze: layer4
+lr: 1.0e-4
+head_lr: 1.0e-3
+class_weights: true

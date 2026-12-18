@@ -1,0 +1,5 @@
+# Approach 2: ResNet18 (ImageNet) frozen, only the new 4-class head learns
+name: e2_resnet18_frozen
+model: resnet18
+unfreeze: none
+head_lr: 1.0e-3

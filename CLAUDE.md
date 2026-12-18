@@ -255,8 +255,9 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Phases same size, post phases 15-19% brighter at p99 than W0: subtraction usable (see docs/decisions.md).
 - [x] 1B Data code — eda, select_slices (fake: lesion slices all score above others), review (keys/back/resume checked headless; user still to test by hand), split, preprocessing, augmentation, 10 tests pass.
   Split falls back to 5 folds on fake; real ACR5 has 9 patients, so >=4 per class in val and test is impossible: decide in 3A.
-- [ ] 1C Models and training
-- [ ] 1D Evaluation
+- [x] 1C Models and training — SmallCNN, ResNet18 (frozen BN kept in eval), train.py (AMP, AdamW, early stop, MLflow, curves). All 6 configs train on fake.
+  Same seed gives identical epoch logs. e3c `class_weights` must be set to the e3a/e3b winner in 3B.
+- [x] 1D Evaluation — evaluate.py: per-class metrics, macro/weighted-F1, confusion matrix, majority baseline, per-case result, --final for test, --compare, --note, --export (real only).
 - [ ] Lesion review by the user (real data, after session 1, can be done during session 2)
 - [ ] 2A Grad-CAM
 - [ ] 2B App

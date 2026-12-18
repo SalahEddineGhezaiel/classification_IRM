@@ -1,0 +1,6 @@
+# Same as e2, trained on all slices (no lesion selection), validated on the same selected images
+name: e2_all_images
+model: resnet18
+unfreeze: none
+head_lr: 1.0e-3
+images: all

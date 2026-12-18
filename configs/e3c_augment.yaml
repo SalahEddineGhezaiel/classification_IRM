@@ -1,0 +1,10 @@
+# best of e3a/e3b + stronger augmentation (small zoom and shift) and weight decay.
+# class_weights must be set to the winner of e3a vs e3b on validation macro-F1 (session 3).
+name: e3c_augment
+model: resnet18
+unfreeze: layer4
+lr: 1.0e-4
+head_lr: 1.0e-3
+class_weights: true
+augment: strong
+weight_decay: 1.0e-2
