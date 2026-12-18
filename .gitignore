@@ -11,3 +11,5 @@ mlartifacts/
 __pycache__/
 .pytest_cache/
 *.pyc
+# Fake-data outputs must never be mistaken for real results
+outputs/**/fake/

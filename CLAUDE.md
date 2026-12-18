@@ -251,7 +251,8 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 **Lesion review:** not started
 **Final model:** to fill in 3B
 
-- [ ] 1A Setup
+- [x] 1A Setup — venv (torch 2.14.1+cu126, RTX 3050 OK), real format: 0 bad names, 36 patients (22 in 2 classes), ACR5 only 9 patients, 5 ACR3 patients have d/g side letter, 2 cases without W0.
+  Phases same size, post phases 15-19% brighter at p99 than W0: subtraction usable (see docs/decisions.md).
 - [ ] 1B Data code
 - [ ] 1C Models and training
 - [ ] 1D Evaluation
