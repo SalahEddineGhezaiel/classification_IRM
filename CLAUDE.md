@@ -253,7 +253,8 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 
 - [x] 1A Setup — venv (torch 2.14.1+cu126, RTX 3050 OK), real format: 0 bad names, 36 patients (22 in 2 classes), ACR5 only 9 patients, 5 ACR3 patients have d/g side letter, 2 cases without W0.
   Phases same size, post phases 15-19% brighter at p99 than W0: subtraction usable (see docs/decisions.md).
-- [ ] 1B Data code
+- [x] 1B Data code — eda, select_slices (fake: lesion slices all score above others), review (keys/back/resume checked headless; user still to test by hand), split, preprocessing, augmentation, 10 tests pass.
+  Split falls back to 5 folds on fake; real ACR5 has 9 patients, so >=4 per class in val and test is impossible: decide in 3A.
 - [ ] 1C Models and training
 - [ ] 1D Evaluation
 - [ ] Lesion review by the user (real data, after session 1, can be done during session 2)
