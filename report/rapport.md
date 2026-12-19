@@ -29,7 +29,9 @@ comparative, explicabilité, puis une application interactive.
 ## 2. État de l'art et synthèse bibliographique
 
 Les quatre références indicatives du cahier des charges ont été étudiées :
-- [1], [2] et [3] ont été lues en texte intégral sur PubMed Central (19 décembre 2026) ;
+- [1], [2] et [3] ont été lues en texte intégral sur PubMed Central (19 décembre 2026). Pour
+  [3], le texte a été lu en entier, mais la fin de la liste de références n'a pas pu être
+  récupérée ;
 - pour [4], **seul le résumé PubMed a été lu**. Les informations absentes du résumé sont
   indiquées comme non précisées.
 
@@ -91,14 +93,19 @@ Notre lecture critique :
   statistiques de l'article ne le confirment pas.
 - Le modèle n'est pas testé sur des données externes.
 
+Limites reconnues par l'auteur : données d'un seul centre sans validation externe (la validation
+croisée ne compense qu'en partie), étiquettes tirées des comptes rendus d'anatomopathologie par
+mots-clés, sans étude d'accord entre lecteurs, et peu d'architectures testées. Les données
+viennent d'une base publique (TCIA, BREAST-DIAGNOSIS).
+
 ### 2.2 Revue de la littérature
 
 **[3] Adam et al., 2023 (Breast Cancer Research).** Revue systématique (méthode PRISMA) de
 18 études de deep learning en IRM mammaire. Le résumé donne une recherche de 2015 à 2022 et la
 section Méthodes de 2017 à 2022.
 
-Tâches : surtout la classification bénin / malin et la détection sur IRM dynamique. Dans la partie
-lue, aucune étude ne porte sur une classification BI-RADS ou multiclasse.
+Tâches : surtout la classification bénin / malin et la détection sur IRM dynamique. La revue ne
+mentionne aucune étude de classification BI-RADS ou multiclasse.
 
 Architectures :
 - des CNN dans toutes les études (AlexNet, ResNet18/50, DenseNet 3D, InceptionResNetV2,
@@ -106,15 +113,22 @@ Architectures :
 - le transfer learning aide : un AlexNet pré-entraîné atteint une AUC de 0,76, contre 0,68
   entraîné à partir de zéro (Marrone et al.).
 
-Données : presque toujours **privées et mono-centriques**, de 42 à 690 patientes selon les études.
+Données : presque toujours **privées, mono-centriques et rétrospectives** (une seule étude
+prospective), de 42 à 690 patientes selon les études, ce que les auteurs jugent petit pour du
+deep learning. Seule la base ISPY-1 est publique. 5 études sur 18 utilisent l'IRM
+multiparamétrique et 4 sur 18 montrent des cartes de chaleur. La plupart utilisent une
+validation croisée à 5 ou 10 plis.
 
-Résultats : AUC entre 0,80 et 0,93 environ ; certaines études annoncent une accuracy de 0,96 à
-0,98.
+Résultats : selon les auteurs, l'AUC varie de 0,5 à 1,0, la plupart des études se situant entre
+0,8 et 0,9. Certaines études annoncent une accuracy de 0,96 à 0,98.
 
-Limites citées :
-- petite taille des jeux de données ;
-- risque de sur-apprentissage quand certaines classes sont rares ;
-- peu de validation sur des données indépendantes ;
+Limites et défis cités :
+- petite taille des jeux de données et coût de l'annotation ;
+- risque de sur-apprentissage, notamment quand certaines classes sont rares ;
+- manque de diversité des données, donc des modèles biaisés ou qui se généralisent mal à de
+  nouvelles patientes ;
+- modèles peu interprétables (« boîtes noires ») ;
+- questions éthiques (sécurité, responsabilité, confidentialité, équité) ;
 - besoins de mémoire des modèles 3D.
 
 Une étude montre aussi la sensibilité à la quantité de données : l'AUC passe de 0,88 à 0,83
@@ -150,7 +164,8 @@ Selon les auteurs, le modèle sépare moins bien les cas que les radiologues, ma
 sensibilité à ce seuil. Une étude prospective reste nécessaire avant tout usage clinique.
 
 **Lien avec notre projet :** même avec plus de 12 000 examens d'entraînement, les performances
-baissent nettement sur les patientes d'un autre centre. Nous n'avons que 36 patientes, toutes
+restent limitées sur les patientes d'un autre centre (AUC 0,767, contre 0,913 pour les
+radiologues). Nous n'avons que 36 patientes, toutes
 issues de la même base : nos résultats devront être interprétés avec beaucoup de prudence, et ils
 ne disent rien de la performance sur d'autres machines ou d'autres protocoles.
 
@@ -161,7 +176,7 @@ articles étudiés ne donne de résultats par catégorie ACR / BI-RADS :**
 - [1] et [2] classent les lésions en bénin / malin. [1] cite la BI-RADS des radiologues
   uniquement comme référence (AUC 0,92) et précise qu'elle est ordinale, donc pas directement
   comparable.
-- [3] ne mentionne pas d'étude BI-RADS dans la partie lue.
+- [3] ne mentionne aucune étude BI-RADS.
 - [4] apprend à partir des catégories BI-RADS, mais n'évalue qu'en bénin / malin dans son résumé.
 
 C'est ce qui fait **l'intérêt** de notre projet : il mesure directement la séparation des quatre
@@ -179,12 +194,12 @@ binaires ci-dessus.
 |---|---|---|---|---|---|
 | Problème | Bénin / malin | Bénin / malin | Surtout bénin / malin, détection | Prédire la BI-RADS ; résultats mesurés en bénin / malin | **ACR2 / 3 / 4 / 5** |
 | Architecture | Radiomique + SVM, VGG19 (extraction et fine-tuning), fusion | VGG16 + MobileNetV2 concaténés | CNN 2D/3D, ResNet, DenseNet, transfer learning | Non précisée dans le résumé | CNN simple, ResNet18 gelé, fine-tuning de `layer4` |
-| Données | 1990 lésions, 3 T, mono-centre | 88 patientes, 8904 coupes | 42 à 690 patientes, surtout privées | 12 421 examens, 3 centres, 2012-2024, 1,5 T et 3 T ; test externe de 158 examens (21 malins, 137 bénins) | 36 patientes, 58 cas, 12494 images |
-| Validation | Test temporel (année 2017) | Hold-out + validation croisée 5 plis, par patiente | Variable | Test externe : autre centre, autres machines et protocoles | Par patiente 60/20/20, test utilisé une seule fois |
+| Données | 1990 lésions, 3 T, mono-centre | 88 patientes, 8904 coupes, base publique TCIA | 42 à 690 patientes, surtout privées | 12 421 examens, 3 centres, 2012-2024, 1,5 T et 3 T ; test externe de 158 examens (21 malins, 137 bénins) | 36 patientes, 58 cas, 12494 images |
+| Validation | Test temporel (année 2017) | Hold-out + validation croisée 5 plis, par patiente | Surtout validation croisée 5 ou 10 plis | Test externe : autre centre, autres machines et protocoles | Par patiente 60/20/20, test utilisé une seule fois |
 | Métriques | AUC (IC 95 %), sensibilité, spécificité | Accuracy, F1, AUC, DeLong, McNemar | AUC, accuracy | AUC (IC 95 %), comparaison aux radiologues (DeLong), valeur prédictive négative | Macro-F1, F1 par classe, matrice de confusion, résultat par cas |
 | Résultat | AUC 0,85 à 0,91 | Accuracy 97,8 %, AUC 0,998 | AUC 0,80 à 0,93 | AUC 0,767 contre 0,913 pour les radiologues ; VPN 97,4 % au seuil BI-RADS > 3 | [À COMPLÉTER] |
 | Apport | Fusion radiomique + deep, phases en canaux | Fusion de deux backbones, Grad-CAM | Vue d'ensemble, limites | Validation externe, comparaison aux radiologues | Tâche multiclasse ACR, sélection des coupes avec lésion |
-| Limites | Lésion localisée à la main, binaire | Peu de patientes, gain non significatif, pas de test externe | Données petites et privées, peu de validation externe | Moins bon que les radiologues, aucun résultat par catégorie BI-RADS, étude prospective nécessaire | Très peu de patientes, sélection par un étudiant |
+| Limites | Lésion localisée à la main, binaire | Peu de patientes, un seul centre, gain non significatif, pas de test externe | Données petites, privées et mono-centriques, généralisation, interprétabilité | Moins bon que les radiologues, aucun résultat par catégorie BI-RADS, étude prospective nécessaire | Très peu de patientes, sélection par un étudiant |
 
 **Ce que nous en retenons pour nos choix :**
 - Le transfer learning depuis ImageNet est l'approche la plus courante quand les données sont
@@ -196,8 +211,8 @@ binaires ci-dessus.
   précoce).
 - Avec si peu de patientes, une séparation stricte par patiente et un test unique sont
   indispensables. Des scores proches de 100 % doivent être regardés avec prudence.
-- Même un modèle entraîné sur plus de 12 000 examens perd en performance sur un autre centre
-  ([4]). Nos résultats, obtenus sur 36 patientes d'une seule base, ne se généralisent pas
+- Même un modèle entraîné sur plus de 12 000 examens reste limité sur les patientes d'un autre
+  centre (AUC 0,767 contre 0,913 pour les radiologues, [4]). Nos résultats, obtenus sur 36 patientes d'une seule base, ne se généralisent pas
   automatiquement.
 
 ## 3. Présentation et analyse du jeu de données
