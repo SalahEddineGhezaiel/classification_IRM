@@ -276,7 +276,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 - [x] 2C State of the art — report/rapport.md section 2: articles 1-3 read in full text (all binary), comparison table.
   Article 4 added from its abstract (given by the user): trained on BI-RADS but evaluated benign/malignant only. No article reports per-ACR results.
 - [x] 2D Report and README skeleton — report/rapport.md: all 11 sections of 6.2, method/architectures/app written and justified, results [À COMPLÉTER]. README in French.
-  Session 2 done, waiting for review.
+  Session 2 approved and pushed on 19 Dec (17 tests pass). Next: lesion review by the user, then session 3.
 - [ ] 3A Adapt and explore (real data)
 - [ ] 3B Train (real data)
 - [ ] 3C Final test (real data)
