@@ -70,7 +70,7 @@ Total 12494 images, largest/smallest class about 2.1. **Checked in 1A (numbers o
 - W0 is darker at the 99th percentile than the phases after injection (ratio 1.14 to 1.19), and W1 to W7 correlate at 0.94 to 0.95 with each other. So W0 is treated as the only phase before injection and the subtraction is used. About 55% of images reach 255 (the conversion probably cut the brightest values).
 - **No duplicates across classes:** 0 exact copies (file hash) and 0 near-identical images (thumbnail correlation >= 0.99), for both same-patient and different-patient pairs. For the same patient, phase and index in two classes, the correlation is at most 0.49 (two different breasts).
 
-**Split rule (decided 18 December, from patient counts only, before any training):** 5 folds (60/20/20), at least 2 patients per class in validation and in test. If seed 42 does not give that, try 43, 44... and keep the first seed that works.
+**Split rule (decided 18-19 December, from patient counts only, before any training):** random split of the 36 patients, 60/20/20 (22/7/7 patients), at least 2 patients per class in validation and in test. Seeds are tried from 42 upwards and the first that works is kept: **seed 46**. The split is **frozen** in `data/patient_split.csv` (patient, split; git-ignored), drawn before the review because it depends only on the patients and their classes. `data/splits.csv` is copied from it after the review and a new split is never drawn. `StratifiedGroupKFold` was dropped: it gave only 3 different splits over 100 seeds and always left 1 ACR4 patient in validation or test.
 
 **Confirmed by the professor (18 December):**
 - The second field is the patient. The same number in two classes **can be the same patient**, because each breast can have its own ACR class. So the same number always goes in one split.
@@ -135,7 +135,7 @@ src/
   eda.py              statistics and figures
   select_slices.py    enhancement score to help the review
   review.py           local window to mark slices with a visible lesion
-  split.py            patient-level split
+  split.py            patient-level split, frozen in data/patient_split.csv
   models.py           SmallCNN, build_resnet18
   train.py            python -m src.train --config configs/x.yaml
   evaluate.py         metrics, confusion matrix, comparison table
@@ -173,7 +173,7 @@ report/rapport.md     report/private/ (git-ignored, final Word/PDF)
 - `eda.py`: images and patients per class, images per patient, sizes, formats, intensities, quality (corrupted, nearly empty or blurry images), exact duplicates (file hash). Charts plus a grid of examples (private).
 - `select_slices.py` and `review.py`, as described in "Lesion selection". Test on fake data that slices containing the shape get the highest scores.
 - The user tests `review.py` on fake data himself before starting on the real images.
-- `split.py`: on the selected slices, grouped by patient, following the split rule in "The real dataset" (5 folds, at least 2 patients per class in validation and test).
+- `split.py`: random split by patient, following the split rule in "The real dataset" (60/20/20, at least 2 patients per class in validation and test). `--freeze` draws it once into `patient_split.csv`; without it, `splits.csv` is copied from the frozen file.
 - Preprocessing: grayscale, clip to the image's 1st-99th percentiles, scale to 0-1, resize to 224x224 with padding, 3 channels, ImageNet normalisation.
 - Light augmentation, train only: horizontal flip, rotation up to 10 degrees, small brightness/contrast change. No vertical flip (anatomically unrealistic). The horizontal flip is justified by left and right breasts.
 - Tests: no patient or duplicate in two splits, all classes in every split, same seed gives the same split.
@@ -225,7 +225,7 @@ report/rapport.md     report/private/ (git-ignored, final Word/PDF)
 - Run `eda.py`. **STOP:** the user looks at the example grid and describes anything strange (text, black borders, different views).
 - Adjust preprocessing only if there is a reason, and write it in `docs/decisions.md`. Justify using or not using denoising.
 - **STOP** if the review is not finished. Then report lesion / none / unsure counts per class and per case, from `data/selection.csv`.
-- Run `split.py` and the tests. Report images **and** patients per class in each split. Very few patients in a set is a limitation to write down.
+- Run `split.py` (it reuses the frozen `data/patient_split.csv`) and the tests. Report images **and** patients per class in each split. Very few patients in a set is a limitation to write down.
 
 **3B. Train**
 - Check that the model can overfit about 20 training images, to detect bugs.
@@ -243,7 +243,7 @@ report/rapport.md     report/private/ (git-ignored, final Word/PDF)
 
 **4A. Report:** fill every `[À COMPLÉTER]` with real results. Analyse best and worst classes, confusions (neighbouring errors like ACR3/ACR4 versus serious ones like ACR5 predicted as ACR2), influence of the imbalance, overfitting **and** underfitting from the curves, impact of each Approach 3 change, Grad-CAM limits (a map is not a medically validated lesion location), limits of the lesion selection, difficulties, perspectives. Mention the use of AI tools. Cite the sources and licences of the pretrained model and libraries. Check every number against its source. Convert to Word or PDF with a script that inserts the private figures, into `report/private/`. The user checks the pages himself.
 
-**4B. Submission check:** finish the README, test installation in a fresh environment, check the whole git history for images or patient IDs, go through the cahier des charges line by line and list anything missing. Package for Google Classroom: code, final report, final model with its preprocessing parameters, app, GitHub link, plus `data/selection.csv` and `data/splits.csv` so the results can be reproduced. These two CSV files are never put on GitHub. Check that the app runs from the package.
+**4B. Submission check:** finish the README, test installation in a fresh environment, check the whole git history for images or patient IDs, go through the cahier des charges line by line and list anything missing. Package for Google Classroom: code, final report, final model with its preprocessing parameters, app, GitHub link, plus `data/selection.csv`, `data/patient_split.csv` and `data/splits.csv` so the results can be reproduced. These CSV files are never put on GitHub. Check that the app runs from the package.
 
 **4C. Learning material:** `docs/code_guide.md` explains each file in simple words, in the order data moves through the project. `docs/oral_notes.md` has about 30 likely professor questions with short answers using the real results.
 
@@ -263,7 +263,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 - [x] 1A Setup — venv (torch 2.14.1+cu126, RTX 3050 OK), real format: 0 bad names, 36 patients (22 in 2 classes), ACR5 only 9 patients, 5 ACR3 patients have d/g side letter, 2 cases without W0.
   Phases same size, post phases 15-19% brighter at p99 than W0: subtraction usable (see docs/decisions.md).
 - [x] 1B Data code — eda, select_slices (fake: lesion slices all score above others), review (keys/back/resume checked headless; user still to test by hand), split, preprocessing, augmentation, 10 tests pass.
-  Split rule changed on 18 Dec: 5 folds, >=2 patients per class in val/test, seed search from 42. No cross-class duplicates in the real data.
+  Split: random by patient 60/20/20, >=2 patients per class in val/test, real split frozen (seed 46) in data/patient_split.csv. No cross-class duplicates.
 - [x] 1C Models and training — SmallCNN, ResNet18 (frozen BN kept in eval), train.py (AMP, AdamW, early stop, MLflow, curves). All 6 configs train on fake.
   Same seed gives identical epoch logs. e3c `class_weights` must be set to the e3a/e3b winner in 3B.
 - [x] 1D Evaluation — evaluate.py: per-class metrics, macro/weighted-F1, confusion matrix, majority baseline, per-case result, --final for test, --compare, --note, --export (real only).
