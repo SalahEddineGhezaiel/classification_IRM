@@ -174,7 +174,7 @@ def train(cfg, data):
 
     mlflow.set_tracking_uri("sqlite:///mlflow.db")
     mlflow.set_experiment(f"acr_{data}")
-    best_f1, best_epoch, history = -1.0, 0, []
+    best_f1, best_acc, best_epoch, history = -1.0, 0.0, 0, []
     with mlflow.start_run(run_name=cfg["name"]), open(log_path, "w") as log:
         mlflow.log_params({**cfg, "n_train_images": len(train_df), "n_val_images": len(val_df),
                            "device": str(device), "preprocessing": "gray, clip p1-p99, "
@@ -190,11 +190,12 @@ def train(cfg, data):
             log.write(f"epoch {epoch:3d} " + " ".join(f"{k} {v:.4f}" for k, v in row.items()) + "\n")
             log.flush()
             if va_f1 > best_f1:  # keep the best epoch on validation macro-F1
-                best_f1, best_epoch = va_f1, epoch
+                best_f1, best_acc, best_epoch = va_f1, va_acc, epoch
                 torch.save(checkpoint(model, cfg, data, epoch, va_f1), ckpt_path)
             elif epoch - best_epoch >= cfg["patience"]:
                 break  # early stopping: no progress for `patience` epochs
-        mlflow.log_metrics({"best_val_macro_f1": best_f1, "best_epoch": best_epoch})
+        mlflow.log_metrics({"best_val_macro_f1": best_f1, "best_val_acc": best_acc,
+                            "best_epoch": best_epoch})
         mlflow.log_artifact(str(log_path))
         mlflow.log_artifact(str(plot_curves(history, cfg["name"], data)))
     print(f"{cfg['name']} [{data}]: best val macro-F1 {best_f1:.3f} at epoch {best_epoch}/"

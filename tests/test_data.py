@@ -25,6 +25,21 @@ def test_preprocess_shape_and_padding():
 def test_top_up_keeps_every_case():
     sel = pd.DataFrame({"slice_id": list("abcdef"), "case_id": ["c1"] * 4 + ["c2"] * 2,
                         "choice": ["lesion", "lesion", "lesion", "none", "none", "none"],
-                        "score": [1, 2, 3, 4, 5, 6]})
+                        "index": [1, 2, 3, 4, 1, 2], "score": [1, 2, 3, 4, 5, 6]})
     ids, topped_up = selected_slice_ids(sel)
     assert ids == set("abcef") and topped_up == 1
+
+
+def test_case_without_w0_all_none_still_gets_3_slices(tmp_path, monkeypatch):
+    """Empty scores in selection.csv (no W0) must be read as NaN, not crash the top-up."""
+    import src.data as data
+    rows = ["cls,patient,side,index,choice,score"]
+    rows += [f"ACR5,7,,{i},none," for i in range(1, 8)]           # no W0: no score
+    rows += [f"ACR2,7,,{i},lesion,{10 * i}" for i in range(1, 5)]  # a normal case
+    (tmp_path / "selection.csv").write_text("\n".join(rows) + "\n")
+    monkeypatch.setattr(data, "work_dir", lambda d: tmp_path)
+    sel = data.load_selection("fake")
+    assert sel["score"].dtype.kind == "f"
+    ids, topped_up = selected_slice_ids(sel)
+    assert {i for i in ids if i.startswith("ACR5")} == {"ACR5_7_3", "ACR5_7_4", "ACR5_7_5"}
+    assert topped_up == 1

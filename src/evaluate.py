@@ -110,9 +110,11 @@ def compare(data):
         row = rows.setdefault(r["name"], {"experiment": r["name"]})
         row[f"{r['split']}_acc"] = round(r["accuracy"], 3)
         row[f"{r['split']}_macro_f1"] = round(r["macro_f1"], 3)
+        row[f"{r['split']}_weighted_f1"] = round(r["weighted_f1"], 3)
         row[f"{r['split']}_case_macro_f1"] = round(r["case"]["macro_f1"], 3)
     table = pd.DataFrame(list(rows.values()))
-    cols = [f"{s}_{m}" for s in ("val", "test") for m in ("acc", "macro_f1", "case_macro_f1")]
+    cols = [f"{s}_{m}" for s in ("val", "test") for m in ("acc", "macro_f1", "weighted_f1",
+                                                     "case_macro_f1")]
     table = table.reindex(columns=["experiment"] + cols)
     table.insert(1, "data", data.upper())  # FAKE results must never reach the report
     table.to_csv(RESULTS / data / "comparison.csv", index=False)
@@ -125,7 +127,8 @@ def export_runs():
     mlflow.set_tracking_uri("sqlite:///mlflow.db")
     runs = mlflow.search_runs(experiment_names=["acr_real"])
     keep = [c for c in runs.columns if c.startswith(("params.", "tags.observation"))
-            or c in ("run_id", "start_time", "metrics.best_val_macro_f1", "metrics.best_epoch")]
+            or c in ("run_id", "start_time", "metrics.best_val_macro_f1", "metrics.best_val_acc",
+                     "metrics.best_epoch")]
     runs[keep].to_csv("docs/experiments.csv", index=False)
     print(f"{len(runs)} real runs -> docs/experiments.csv")
 

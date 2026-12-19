@@ -75,7 +75,21 @@ def load_selection(data):
     sel["slice_id"] = (sel["cls"] + "_" + sel["patient"].astype(str) + sel["side"]
                        + "_" + sel["index"].astype(str))
     sel["case_id"] = sel["cls"] + "_" + sel["patient"].astype(str)
+    # keep_default_na=False keeps the side letter "" as text, but it also makes an empty
+    # score (slice without W0) text, which turns the whole column into text.
+    sel["score"] = pd.to_numeric(sel["score"], errors="coerce")
     return sel
+
+
+def top_slices(case, n=MIN_SLICES_PER_CASE):
+    """The n highest-scoring slices of one case. Slices without a score (no W0) come last;
+    among them, the slices nearest the middle index come first (the breast is usually
+    largest there). So a case without W0 still gets n slices."""
+    middle = case["index"].median()
+    ranked = case.assign(rank_score=case["score"].fillna(-np.inf),
+                         to_middle=(case["index"] - middle).abs())
+    return ranked.sort_values(["rank_score", "to_middle", "index"],
+                              ascending=[False, True, True]).head(n)["slice_id"]
 
 
 def selected_slice_ids(sel):
@@ -85,7 +99,7 @@ def selected_slice_ids(sel):
     topped_up = 0
     for _, g in sel.groupby("case_id"):
         if len(keep & set(g["slice_id"])) < MIN_SLICES_PER_CASE:
-            keep |= set(g.nlargest(MIN_SLICES_PER_CASE, "score")["slice_id"])
+            keep |= set(top_slices(g))
             topped_up += 1
     return keep, topped_up
 

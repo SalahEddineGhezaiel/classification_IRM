@@ -44,6 +44,9 @@ class Reviewer:
     def __init__(self, scores, out_path):
         # Random but fixed order, so classes and patients are mixed.
         self.scores = scores.sample(frac=1, random_state=42).reset_index(drop=True)
+        # One colour scale for every difference image: otherwise a weak slice is rescaled
+        # to its own maximum and looks as bright as a strong one.
+        self.diff_vmax = float(np.nanpercentile(scores["score"], 95))
         self.out_path = out_path
         self.selection = load_selection(out_path)
         self.pos = self.next_unreviewed(0)  # resume where the last session stopped
@@ -70,7 +73,8 @@ class Reviewer:
             self.axes[0].imshow(w0, cmap="gray", vmin=0, vmax=vmax)
             self.axes[0].set_title("W0 (before injection)")
             if w0.shape == early.shape:
-                self.axes[2].imshow(np.clip(difference(w0, early), 0, None), cmap="hot")
+                self.axes[2].imshow(np.clip(difference(w0, early), 0, None), cmap="hot",
+                                    vmin=0, vmax=self.diff_vmax)
                 self.axes[2].set_title(f"difference (score {row['score']:.0f})")
         n_done = len(self.selection)
         self.fig.suptitle(f"Slice {n_done + 1} / {len(self.scores)}   "
