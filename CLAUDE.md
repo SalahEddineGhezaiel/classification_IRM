@@ -273,7 +273,8 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Fake: e2 8 correct + 4 errors, e1 8 + 2 (only 2 errors exist). Streamlit added to requirements.
 - [x] 2B App — src/predict.py (FINAL_MODEL constant, set in 3B) + app.py; same scores as evaluate.py (test, atol 1e-5), red banner when the model is FAKE.
   Checked in the browser on a fake ACR4 image (pred ACR4, Grad-CAM on the shape) and on a broken file (clear error).
-- [ ] 2C State of the art
+- [x] 2C State of the art — report/rapport.md section 2: articles 1-3 read in full text (all binary), comparison table.
+  Article 4 (only multiclass BI-RADS one) NOT read: PubMed shows a reCAPTCHA. The user may open it and paste the abstract.
 - [ ] 2D Report and README skeleton
 - [ ] 3A Adapt and explore (real data)
 - [ ] 3B Train (real data)
