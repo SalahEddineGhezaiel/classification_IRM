@@ -274,7 +274,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 - [x] 2B App — src/predict.py (FINAL_MODEL constant, set in 3B) + app.py; same scores as evaluate.py (test, atol 1e-5), red banner when the model is FAKE.
   Checked in the browser on a fake ACR4 image (pred ACR4, Grad-CAM on the shape) and on a broken file (clear error).
 - [x] 2C State of the art — report/rapport.md section 2: articles 1-3 read in full text (all binary), comparison table.
-  Article 4 (only multiclass BI-RADS one) NOT read: PubMed shows a reCAPTCHA. The user may open it and paste the abstract.
+  Article 4 added from its abstract (given by the user): trained on BI-RADS but evaluated benign/malignant only. No article reports per-ACR results.
 - [x] 2D Report and README skeleton — report/rapport.md: all 11 sections of 6.2, method/architectures/app written and justified, results [À COMPLÉTER]. README in French.
   Session 2 done, waiting for review.
 - [ ] 3A Adapt and explore (real data)

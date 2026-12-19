@@ -28,9 +28,10 @@ comparative, explicabilité, puis une application interactive.
 
 ## 2. État de l'art et synthèse bibliographique
 
-Les quatre références indicatives du cahier des charges ont été recherchées. Trois ont été lues
-en texte intégral sur PubMed Central (19 décembre 2026). La quatrième n'a pas pu être ouverte
-(voir 2.4) : elle n'est donc pas résumée.
+Les quatre références indicatives du cahier des charges ont été étudiées :
+- [1], [2] et [3] ont été lues en texte intégral sur PubMed Central (19 décembre 2026) ;
+- pour [4], **seul le résumé PubMed a été lu**. Les informations absentes du résumé sont
+  indiquées comme non précisées.
 
 ### 2.1 Classification binaire bénin / malin
 
@@ -119,37 +120,71 @@ Limites citées :
 Une étude montre aussi la sensibilité à la quantité de données : l'AUC passe de 0,88 à 0,83
 quand on n'utilise que la moitié des données d'entraînement (Truhn et al.).
 
-### 2.3 Classification multiclasse ACR / BI-RADS
+### 2.3 Prédiction BI-RADS évaluée en bénin / malin
 
-Notre tâche (4 catégories ACR2 à ACR5) est **multiclasse et ordonnée**. Elle est plus difficile
-que la classification bénin / malin. Les trois articles lus traitent tous de la classification
-binaire :
-- [1] cite la BI-RADS uniquement comme référence radiologique (AUC 0,92). Les auteurs précisent
-  qu'elle est ordinale et pas directement comparable.
+**[4] Brader et al., 2026 (European Journal of Radiology).** *Seul le résumé a été lu.*
+
+Objectif : prédire automatiquement la catégorie BI-RADS à partir d'une IRM mammaire, puis vérifier
+le modèle sur des données indépendantes.
+
+Architecture : non précisée dans le résumé.
+
+Données :
+- Entraînement : 12 421 examens d'IRM dynamique avec injection, issus de 3 établissements, de 2012
+  à 2024, sur des machines de 1,5 T et 3 T (étude rétrospective).
+- Étiquettes : catégories BI-RADS données par les radiologues.
+- Test externe : 158 examens d'un autre centre, avec d'autres machines et d'autres protocoles
+  (21 malins, 137 bénins).
+
+Point important : le modèle **apprend à partir des catégories BI-RADS**, mais les résultats du
+résumé sont **mesurés en bénin / malin**. Le résumé ne donne aucun résultat par catégorie BI-RADS.
+Ce n'est donc pas une évaluation multiclasse.
+
+Résultats sur le test externe :
+- AUC du modèle 0,767 (IC 95 % : 0,693 à 0,830), contre 0,913 pour les radiologues
+  (IC 95 % : 0,857 à 0,952). L'écart de 0,146 est significatif (test de DeLong, P = 0,0001).
+- Avec un seuil BI-RADS supérieur à 3, le modèle classe 54,7 % des examens bénins comme à faible
+  risque, avec une valeur prédictive négative de 97,4 %.
+
+Selon les auteurs, le modèle sépare moins bien les cas que les radiologues, mais garde une bonne
+sensibilité à ce seuil. Une étude prospective reste nécessaire avant tout usage clinique.
+
+**Lien avec notre projet :** même avec plus de 12 000 examens d'entraînement, les performances
+baissent nettement sur les patientes d'un autre centre. Nous n'avons que 36 patientes, toutes
+issues de la même base : nos résultats devront être interprétés avec beaucoup de prudence, et ils
+ne disent rien de la performance sur d'autres machines ou d'autres protocoles.
+
+### 2.4 Bilan : aucune évaluation par catégorie ACR
+
+Notre tâche (4 catégories ACR2 à ACR5) est **multiclasse et ordonnée**. **Aucun des quatre
+articles étudiés ne donne de résultats par catégorie ACR / BI-RADS :**
+- [1] et [2] classent les lésions en bénin / malin. [1] cite la BI-RADS des radiologues
+  uniquement comme référence (AUC 0,92) et précise qu'elle est ordinale, donc pas directement
+  comparable.
 - [3] ne mentionne pas d'étude BI-RADS dans la partie lue.
+- [4] apprend à partir des catégories BI-RADS, mais n'évalue qu'en bénin / malin dans son résumé.
 
-La seule référence multiclasse du cahier des charges est l'article [4]. Il n'a pas pu être lu.
-Nos résultats ne sont donc pas directement comparables aux AUC binaires ci-dessus.
+C'est ce qui fait **l'intérêt** de notre projet : il mesure directement la séparation des quatre
+catégories. C'est aussi ce qui fait sa **difficulté** :
+- les catégories voisines (ACR3 / ACR4) sont proches, même pour un radiologue ;
+- une erreur d'une catégorie ne compte pas autant qu'une erreur grave (ACR5 prédit ACR2) ;
+- chaque classe a moins d'exemples qu'une tâche à 2 classes.
 
-### 2.4 Article non consulté
-
-**[4] « Development and External Validation of a Deep Learning-Based BI-RADS Prediction Model
-for Breast MRI »** (PubMed 42804814). La page PubMed affiche une vérification anti-robot
-(reCAPTCHA) qui n'a pas été franchie. Cet article n'est donc pas résumé ici. [À COMPLÉTER si
-l'article est consulté.]
+Nos résultats (macro-F1 sur 4 classes) ne sont donc pas directement comparables aux AUC
+binaires ci-dessus.
 
 ### 2.5 Synthèse comparative
 
-| | [1] Whitney 2019 | [2] Bakay 2026 | [3] Adam 2023 (revue) | Notre projet |
-|---|---|---|---|---|
-| Problème | Bénin / malin | Bénin / malin | Surtout bénin / malin, détection | **ACR2 / 3 / 4 / 5** |
-| Architecture | Radiomique + SVM, VGG19 (extraction et fine-tuning), fusion | VGG16 + MobileNetV2 concaténés | CNN 2D/3D, ResNet, DenseNet, transfer learning | CNN simple, ResNet18 gelé, fine-tuning de `layer4` |
-| Données | 1990 lésions, 3 T, mono-centre | 88 patientes, 8904 coupes | 42 à 690 patientes, surtout privées | 36 patientes, 58 cas, 12494 images |
-| Validation | Test temporel (année 2017) | Hold-out + validation croisée 5 plis, par patiente | Variable | Par patiente 60/20/20, test utilisé une seule fois |
-| Métriques | AUC (IC 95 %), sensibilité, spécificité | Accuracy, F1, AUC, DeLong, McNemar | AUC, accuracy | Macro-F1, F1 par classe, matrice de confusion, résultat par cas |
-| Résultat | AUC 0,85 à 0,91 | Accuracy 97,8 %, AUC 0,998 | AUC 0,80 à 0,93 | [À COMPLÉTER] |
-| Apport | Fusion radiomique + deep, phases en canaux | Fusion de deux backbones, Grad-CAM | Vue d'ensemble, limites | Tâche multiclasse ACR, sélection des coupes avec lésion |
-| Limites | Lésion localisée à la main, binaire | Peu de patientes, gain non significatif, pas de test externe | Données petites et privées, peu de validation externe | Très peu de patientes, sélection par un étudiant |
+| | [1] Whitney 2019 | [2] Bakay 2026 | [3] Adam 2023 (revue) | [4] Brader 2026 (résumé seul) | Notre projet |
+|---|---|---|---|---|---|
+| Problème | Bénin / malin | Bénin / malin | Surtout bénin / malin, détection | Prédire la BI-RADS ; résultats mesurés en bénin / malin | **ACR2 / 3 / 4 / 5** |
+| Architecture | Radiomique + SVM, VGG19 (extraction et fine-tuning), fusion | VGG16 + MobileNetV2 concaténés | CNN 2D/3D, ResNet, DenseNet, transfer learning | Non précisée dans le résumé | CNN simple, ResNet18 gelé, fine-tuning de `layer4` |
+| Données | 1990 lésions, 3 T, mono-centre | 88 patientes, 8904 coupes | 42 à 690 patientes, surtout privées | 12 421 examens, 3 centres, 2012-2024, 1,5 T et 3 T ; test externe de 158 examens (21 malins, 137 bénins) | 36 patientes, 58 cas, 12494 images |
+| Validation | Test temporel (année 2017) | Hold-out + validation croisée 5 plis, par patiente | Variable | Test externe : autre centre, autres machines et protocoles | Par patiente 60/20/20, test utilisé une seule fois |
+| Métriques | AUC (IC 95 %), sensibilité, spécificité | Accuracy, F1, AUC, DeLong, McNemar | AUC, accuracy | AUC (IC 95 %), comparaison aux radiologues (DeLong), valeur prédictive négative | Macro-F1, F1 par classe, matrice de confusion, résultat par cas |
+| Résultat | AUC 0,85 à 0,91 | Accuracy 97,8 %, AUC 0,998 | AUC 0,80 à 0,93 | AUC 0,767 contre 0,913 pour les radiologues ; VPN 97,4 % au seuil BI-RADS > 3 | [À COMPLÉTER] |
+| Apport | Fusion radiomique + deep, phases en canaux | Fusion de deux backbones, Grad-CAM | Vue d'ensemble, limites | Validation externe, comparaison aux radiologues | Tâche multiclasse ACR, sélection des coupes avec lésion |
+| Limites | Lésion localisée à la main, binaire | Peu de patientes, gain non significatif, pas de test externe | Données petites et privées, peu de validation externe | Moins bon que les radiologues, aucun résultat par catégorie BI-RADS, étude prospective nécessaire | Très peu de patientes, sélection par un étudiant |
 
 **Ce que nous en retenons pour nos choix :**
 - Le transfer learning depuis ImageNet est l'approche la plus courante quand les données sont
@@ -161,6 +196,9 @@ l'article est consulté.]
   précoce).
 - Avec si peu de patientes, une séparation stricte par patiente et un test unique sont
   indispensables. Des scores proches de 100 % doivent être regardés avec prudence.
+- Même un modèle entraîné sur plus de 12 000 examens perd en performance sur un autre centre
+  ([4]). Nos résultats, obtenus sur 36 patientes d'une seule base, ne se généralisent pas
+  automatiquement.
 
 ## 3. Présentation et analyse du jeu de données
 
@@ -520,8 +558,10 @@ de l'étudiant, qui reste responsable du code remis.
 3. Adam R, Dell'Aquila K, Hodges L, Maldjian T, Duong TQ. Deep learning applications to breast
    cancer detection by magnetic resonance imaging: a literature review. *Breast Cancer Res*.
    2023;25:87. doi:10.1186/s13058-023-01687-4
-4. Development and External Validation of a Deep Learning-Based BI-RADS Prediction Model for
-   Breast MRI. PubMed 42804814. (Non consulté.)
+4. Brader P, Spick C, Szolar D, Preidler K, Polanec SH, Prantl M, Wasserbauer D, Mee S,
+   Baltzer PA. Development and external validation of a deep learning-based BI-RADS prediction
+   model for breast MRI. *Eur J Radiol*. 2026. doi:10.1016/j.ejrad.2026.113267. PMID 42804814.
+   (Résumé seul consulté.)
 
 ### Bibliothèques, modèle pré-entraîné et licences
 
