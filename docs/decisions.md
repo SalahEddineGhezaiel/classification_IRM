@@ -39,3 +39,13 @@ counts only (no image was viewed).
   - Seed 46: 22 / 7 / 7 patients.
   - Patients per class in train / val / test: ACR2 10/4/3, ACR3 13/3/4, ACR4 6/3/3, ACR5 5/2/2.
   - `split.py --freeze` refuses to overwrite the file. `split.py` without it copies the file into `splits.csv` after the review and never draws again.
+
+## Session 2
+
+- **Grad-CAM target layer:** `layer4[-1]` for ResNet18 (7x7 maps), the last conv block
+  for SmallCNN (14x14). Deepest layers that still keep a spatial layout.
+- **Grad-CAM limit found while testing:** the gradients are averaged into one weight per
+  feature map, so the map can be non-zero in areas the class score never used.
+  A map is a hint, not a proof of where the model looked.
+- **Frozen backbone:** no weight needs a gradient, so `gradcam()` asks for a gradient on
+  the input image; otherwise nothing flows back to the feature maps.

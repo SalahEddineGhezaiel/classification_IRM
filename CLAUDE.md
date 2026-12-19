@@ -269,7 +269,8 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 - [x] 1D Evaluation — evaluate.py: per-class metrics, macro/weighted-F1, confusion matrix, majority baseline, per-case result, --final for test, --compare, --note, --export (real only).
   Session 1 approved and pushed on 19 Dec (14 tests pass). Before the real review: the user tests review.py by hand on fake data.
 - [ ] Lesion review by the user (real data, after session 1, can be done during session 2)
-- [ ] 2A Grad-CAM
+- [x] 2A Grad-CAM — src/gradcam.py: hooks on layer4[-1] / last SmallCNN block, works with a frozen backbone; `python -m src.gradcam --name X` saves correct+error grids to outputs/private/.
+  Fake: e2 8 correct + 4 errors, e1 8 + 2 (only 2 errors exist). Streamlit added to requirements.
 - [ ] 2B App
 - [ ] 2C State of the art
 - [ ] 2D Report and README skeleton
