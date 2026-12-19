@@ -271,7 +271,8 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 - [ ] Lesion review by the user (real data, after session 1, can be done during session 2)
 - [x] 2A Grad-CAM — src/gradcam.py: hooks on layer4[-1] / last SmallCNN block, works with a frozen backbone; `python -m src.gradcam --name X` saves correct+error grids to outputs/private/.
   Fake: e2 8 correct + 4 errors, e1 8 + 2 (only 2 errors exist). Streamlit added to requirements.
-- [ ] 2B App
+- [x] 2B App — src/predict.py (FINAL_MODEL constant, set in 3B) + app.py; same scores as evaluate.py (test, atol 1e-5), red banner when the model is FAKE.
+  Checked in the browser on a fake ACR4 image (pred ACR4, Grad-CAM on the shape) and on a broken file (clear error).
 - [ ] 2C State of the art
 - [ ] 2D Report and README skeleton
 - [ ] 3A Adapt and explore (real data)
