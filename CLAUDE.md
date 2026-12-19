@@ -275,7 +275,8 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Checked in the browser on a fake ACR4 image (pred ACR4, Grad-CAM on the shape) and on a broken file (clear error).
 - [x] 2C State of the art — report/rapport.md section 2: articles 1-3 read in full text (all binary), comparison table.
   Article 4 (only multiclass BI-RADS one) NOT read: PubMed shows a reCAPTCHA. The user may open it and paste the abstract.
-- [ ] 2D Report and README skeleton
+- [x] 2D Report and README skeleton — report/rapport.md: all 11 sections of 6.2, method/architectures/app written and justified, results [À COMPLÉTER]. README in French.
+  Session 2 done, waiting for review.
 - [ ] 3A Adapt and explore (real data)
 - [ ] 3B Train (real data)
 - [ ] 3C Final test (real data)

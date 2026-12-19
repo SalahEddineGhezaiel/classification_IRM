@@ -1,5 +1,31 @@
 # Classification automatique des images IRM mammaires (ACR2 à ACR5) par Deep Learning
 
+> Prototype académique. Non destiné au diagnostic médical.
+> Les figures contenant des images IRM ne sont pas sur GitHub (données confidentielles) :
+> elles se trouvent uniquement dans la version Word/PDF remise sur Google Classroom.
+
+## 1. Introduction et problématique
+
+L'IRM mammaire avec injection de produit de contraste (IRM dynamique) sert à analyser les
+tissus du sein et à repérer les anomalies. Le radiologue classe ensuite chaque sein dans une
+catégorie ACR (BI-RADS) selon le niveau de suspicion :
+- ACR2 : bénin ;
+- ACR3 : probablement bénin ;
+- ACR4 : suspect ;
+- ACR5 : très évocateur de malignité.
+
+**Objectif.** Construire un pipeline complet qui classe des images IRM mammaires dans ces quatre
+catégories : exploration et préparation des données, trois approches de deep learning, évaluation
+comparative, explicabilité, puis une application interactive.
+
+**Difficultés principales :**
+- Peu de patientes : 36 au total.
+- Beaucoup d'images très semblables pour une même patiente.
+- Des classes déséquilibrées.
+- Une lésion visible seulement sur une partie des coupes.
+- Une tâche multiclasse ordonnée, plus difficile que la classification bénin / malin étudiée dans
+  la plupart des travaux (section 2).
+
 ## 2. État de l'art et synthèse bibliographique
 
 Les quatre références indicatives du cahier des charges ont été recherchées. Trois ont été lues
@@ -136,7 +162,355 @@ l'article est consulté.]
 - Avec si peu de patientes, une séparation stricte par patiente et un test unique sont
   indispensables. Des scores proches de 100 % doivent être regardés avec prudence.
 
-### Références
+## 3. Présentation et analyse du jeu de données
+
+### 3.1 Structure
+
+Quatre dossiers `ACR2/`, `ACR3/`, `ACR4/` et `ACR5/` contiennent des images JPEG 8 bits en niveaux
+de gris, de 226 ou 227 x 311 pixels. Chaque nom de fichier suit le motif
+`ACR{classe}_{patiente}_W{phase}_{indice}` :
+- le deuxième champ identifie la patiente ;
+- `W0` à `W7` sont les phases de l'IRM dynamique, avant (`W0`) et après injection ;
+- l'indice désigne une coupe d'un sein après conversion DICOM vers JPEG.
+
+Les 12494 noms de fichiers respectent tous ce motif, et la classe du nom correspond toujours au
+dossier.
+
+| Classe | Images | Patientes |
+|---|---|---|
+| ACR2 | 3574 | 17 |
+| ACR3 | 4209 | 20 |
+| ACR4 | 2670 | 12 |
+| ACR5 | 2041 | 9 |
+| **Total** | **12494** | **36 distinctes** |
+
+Points importants pour la suite :
+- **36 patientes distinctes**, dont 22 apparaissent dans deux classes. Chaque sein peut avoir sa
+  propre catégorie ACR, ce qui donne 58 *cas* (classe + patiente) et 1612 coupes.
+- Le rapport entre la plus grande et la plus petite classe est d'environ 2,1 en images. En
+  patientes, ACR5 n'en compte que 9.
+- Cinq patientes ACR3 ont une lettre `d` ou `g` (droite / gauche) après leur numéro. La patiente
+  reste identifiée par le numéro seul.
+- Deux cas n'ont pas de phase `W0`.
+- Aucun doublon entre classes : 0 copie exacte (hash) et 0 image quasi identique (corrélation
+  >= 0,99).
+
+### 3.2 Distribution, exemples et qualité
+
+[À COMPLÉTER en session 3 avec `eda.py` :
+- graphiques images / patientes par classe et images par patiente (`outputs/figures/real/`) ;
+- grille d'exemples (figure privée) ;
+- intensités, images corrompues, quasi vides ou floues ;
+- recherche de raccourcis : taille, bords ou luminosité différents selon la classe.]
+
+### 3.3 Phases et prise de contraste
+
+`W0` est plus sombre que les phases suivantes au 99e percentile (rapport de 1,14 à 1,19), et les
+phases `W1` à `W7` sont fortement corrélées entre elles (0,94 à 0,95). `W0` est donc la seule
+phase avant injection. La soustraction `W1 - W0` met en évidence les zones qui prennent le
+contraste. Environ 55 % des images atteignent la valeur 255 : la conversion vers JPEG a
+probablement écrêté les valeurs les plus fortes.
+
+## 4. Méthodologie de préparation des données
+
+### 4.1 Sélection des coupes contenant la lésion
+
+La lésion n'est pas visible sur toutes les coupes. À la demande de l'enseignante, l'étudiant a
+indiqué pour chaque coupe si une lésion est visible (oui / non / incertain). Il n'y a ni boîte ni
+contour : la segmentation est un autre sujet.
+
+1. `select_slices.py` calcule pour chaque coupe un **score de rehaussement** :
+   - différence entre la première phase après injection (`W1`) et `W0`, lissée par un filtre
+     gaussien (sigma = 2) pour que le bruit ne ressemble pas à un rehaussement ;
+   - puis 99e percentile de la partie positive de cette différence, à l'intérieur du sein.
+
+   Ce score n'est qu'une aide. Il n'élimine aucune coupe.
+2. `review.py` affiche chaque coupe (`W0`, phase précoce, différence) dans un ordre aléatoire,
+   **sans la classe ni la patiente**, pour que le choix ne soit pas influencé par l'étiquette.
+3. Sont gardées les coupes « lésion » et « incertain ». Si un cas a moins de 3 coupes gardées, ses
+   3 coupes au score le plus élevé sont ajoutées, pour qu'aucune patiente ne disparaisse.
+4. L'entraînement et l'évaluation utilisent les coupes sélectionnées, **phases après injection
+   seulement**. `W0` est exclue car elle ne montre pas la prise de contraste.
+
+Résultats de la revue : [À COMPLÉTER : coupes lésion / aucune / incertain par classe, nombre de
+cas complétés à 3 coupes].
+
+Limites de cette sélection :
+- Elle est faite par un étudiant, pas par un radiologue.
+- Les vaisseaux et le tissu normal prennent aussi le contraste.
+- Les cas ACR2 peuvent ne pas avoir de lésion nette.
+- La conversion JPEG a pu modifier les intensités.
+
+### 4.2 Séparation entraînement / validation / test
+
+La séparation est faite **par patiente**, jamais par image. Toutes les images d'une patiente, y
+compris ses deux seins s'ils sont dans deux classes différentes, vont dans un seul ensemble. Sinon
+le modèle reconnaîtrait la patiente au lieu de la lésion (fuite de données).
+
+Règle, décidée avant tout entraînement à partir des seuls effectifs :
+- tirage aléatoire des 36 patientes, en 60 / 20 / 20 % (22 / 7 / 7 patientes) ;
+- au moins 2 patientes par classe en validation et en test ;
+- graines essayées à partir de 42, la première valide est gardée (graine 46) ;
+- découpage figé dans un fichier.
+
+`StratifiedGroupKFold` a été écarté : sur 100 graines il ne donnait que 3 découpages différents,
+et il laissait toujours une seule patiente ACR4 en validation ou en test.
+
+| Classe | Patientes train / val / test |
+|---|---|
+| ACR2 | 10 / 4 / 3 |
+| ACR3 | 13 / 3 / 4 |
+| ACR4 | 6 / 3 / 3 |
+| ACR5 | 5 / 2 / 2 |
+
+Images par ensemble : [À COMPLÉTER après la revue].
+
+Avec 2 à 4 patientes par classe en validation et en test, chaque résultat dépend fortement de
+quelques patientes. C'est une limite importante (section 10).
+
+### 4.3 Prétraitement
+
+Une seule fonction, `preprocess()`, est utilisée par l'entraînement, l'évaluation et
+l'application. Elle applique les étapes suivantes :
+1. **Niveaux de gris**, en `float32`.
+2. **Écrêtage aux 1er et 99e percentiles de l'image**, puis mise à l'échelle entre 0 et 1. Quelques
+   pixels extrêmes ne fixent plus le contraste : c'est le tissu qui le fixe. Le calcul est fait
+   image par image, donc il n'utilise aucune statistique des autres ensembles (pas de fuite).
+3. **Redimensionnement à 224 x 224 avec marges noires** (padding) plutôt qu'en étirant l'image :
+   la forme réelle du sein est conservée. 224 est la taille attendue par ResNet18.
+4. **3 canaux et normalisation ImageNet** (moyenne et écart-type des images ImageNet), car les
+   poids pré-entraînés de ResNet18 ont appris sur des images normalisées ainsi.
+
+**Réduction du bruit :** [À COMPLÉTER en 3A, justification de l'utilisation ou non d'un
+débruitage]. Par défaut aucun débruitage n'est appliqué à l'entrée du modèle : un lissage
+pourrait effacer de petites lésions. Le lissage n'est utilisé que pour le score de rehaussement.
+
+### 4.4 Augmentation des données
+
+L'augmentation est appliquée **à l'entraînement seulement**. La validation et le test voient les
+images telles quelles.
+- **Légère** (par défaut) :
+  - symétrie horizontale : le sein gauche et le sein droit sont des images miroir ;
+  - rotation jusqu'à 10 degrés ;
+  - petite variation de luminosité et de contraste (10 %).
+- **Forte** (e3c) : en plus, un petit zoom (95 à 105 %) et un décalage de 5 %.
+- **Pas de symétrie verticale** : un sein à l'envers n'est pas réaliste.
+
+### 4.5 Déséquilibre des classes
+
+- **Métrique principale : macro-F1.** Toutes les classes comptent autant, même la plus petite.
+- **e3b : perte pondérée par classe.** Le poids d'une classe est n / (k x n_c), calculé sur
+  l'ensemble d'entraînement uniquement : les classes rares pèsent plus.
+- **Référence :** le score obtenu en prédisant toujours la classe la plus fréquente. Tout modèle
+  doit faire mieux.
+
+## 5. Architectures et stratégies d'entraînement
+
+### 5.1 Approche 1 : CNN entraîné à partir de zéro (`SmallCNN`)
+
+Quatre blocs identiques (32, 64, 128 puis 256 filtres). Chaque bloc contient :
+
+| Couche | Rôle |
+|---|---|
+| Convolution 3 x 3 (padding 1) | Détecte des motifs locaux (bords, textures). Deux convolutions 3 x 3 successives voient la même zone qu'une 5 x 5 avec moins de poids |
+| BatchNorm | Normalise les activations, ce qui rend l'entraînement plus stable et plus rapide |
+| ReLU | Non-linéarité simple, qui évite l'écrasement des gradients des fonctions sigmoïdes |
+| MaxPool 2 x 2 | Divise la taille par 2 : les couches suivantes voient des zones plus grandes et le calcul diminue |
+
+Le nombre de filtres double quand la taille diminue : les couches profondes combinent des motifs
+plus nombreux et plus abstraits.
+
+Après les 4 blocs :
+- **Global Average Pooling** : un nombre par filtre (256). Beaucoup moins de poids qu'un
+  `Flatten` suivi d'une grande couche dense, donc moins de sur-apprentissage.
+- **Dropout (0,3)** : éteint des neurones au hasard pendant l'entraînement, contre le
+  sur-apprentissage.
+- **Couche linéaire 256 vers 4** : un score par classe. Softmax les transforme en probabilités.
+
+Hyperparamètres : taux d'apprentissage 1e-3, weight decay 1e-4, au plus 40 époques, arrêt après
+8 époques sans progrès.
+
+### 5.2 Approche 2 : transfer learning, ResNet18 gelé
+
+**Pourquoi ResNet18 :**
+- Pré-entraîné sur ImageNet : les premières couches détectent déjà des bords et des textures
+  utiles à toute image.
+- Petit (environ 11 millions de paramètres), adapté à 4 Go de mémoire GPU et à un jeu de données
+  limité.
+- Ses connexions résiduelles facilitent l'entraînement.
+- C'est un choix courant dans la littérature IRM (section 2, [3]).
+
+Les réseaux plus grands (ResNet50, DenseNet) auraient plus de paramètres à adapter pour très peu
+de patientes.
+
+**Stratégie :**
+- Toutes les couches pré-entraînées sont gelées. Seule une nouvelle couche finale à 4 classes
+  apprend (taux d'apprentissage 1e-3).
+- Les couches BatchNorm gelées restent en mode évaluation, sinon leurs statistiques changeraient
+  quand même.
+
+### 5.3 Approche 3 : amélioration par étapes
+
+Chaque expérience ne change qu'**une seule chose** par rapport à la précédente, pour mesurer
+l'effet de chaque changement.
+
+| Expérience | Changement | Pourquoi |
+|---|---|---|
+| e3a | Dégel du dernier bloc `layer4`, taux 1e-4 (tête 1e-3) | Adapter les caractéristiques de haut niveau à l'IRM. Le petit taux évite d'effacer ce qui a été appris sur ImageNet |
+| e3b | e3a + perte pondérée par classe | Traiter le déséquilibre |
+| e3c | Meilleur de e3a / e3b + augmentation forte + weight decay 1e-2 | Régularisation contre le sur-apprentissage |
+
+Expérience de contrôle **e2_all_images** : comme e2, mais entraînée sur toutes les coupes et
+évaluée sur les mêmes coupes sélectionnées. Elle mesure l'effet de la sélection des coupes.
+
+### 5.4 Entraînement (commun à toutes les expériences)
+
+- **Perte : entropie croisée.** C'est la perte standard en classification multiclasse : elle
+  pénalise fortement une forte confiance dans la mauvaise classe.
+- **Optimiseur : AdamW.** Il adapte le pas de chaque poids, donc il est peu sensible au réglage
+  du taux d'apprentissage. Son weight decay est découplé du gradient, donc il régularise
+  correctement.
+- **Lots de 32 images et précision mixte** (float16 sur GPU) : moins de mémoire et plus de
+  vitesse sur une RTX 3050 de 4 Go.
+- **Arrêt anticipé :** au plus 30 époques, arrêt après 5 époques sans progrès (40 et 8 pour le CNN
+  à partir de zéro). On garde l'époque qui a le **meilleur macro-F1 de validation**.
+- **Reproductibilité :**
+  - graine 42 pour Python, NumPy et PyTorch ;
+  - algorithmes déterministes ;
+  - versions exactes dans `requirements.txt`.
+
+## 6. Configurations expérimentales
+
+Chaque expérience a un fichier YAML dans `configs/`. Chaque exécution est enregistrée dans MLflow
+(base locale `mlflow.db`) avec :
+- l'architecture et tous les hyperparamètres ;
+- le prétraitement et l'augmentation ;
+- les courbes de perte et d'accuracy (entraînement et validation) ;
+- les métriques de validation ;
+- une observation écrite.
+
+Les exécutions réelles sont exportées dans `docs/experiments.csv`.
+
+| Config | Modèle | Couches entraînées | Taux (corps / tête) | Pondération | Augmentation | Weight decay |
+|---|---|---|---|---|---|---|
+| e1_cnn_scratch | SmallCNN | toutes | 1e-3 | non | légère | 1e-4 |
+| e2_resnet18_frozen | ResNet18 | tête | - / 1e-3 | non | légère | 0 |
+| e2_all_images | ResNet18, toutes les coupes | tête | - / 1e-3 | non | légère | 0 |
+| e3a_finetune | ResNet18 | `layer4` + tête | 1e-4 / 1e-3 | non | légère | 0 |
+| e3b_weighted | ResNet18 | `layer4` + tête | 1e-4 / 1e-3 | oui | légère | 0 |
+| e3c_augment | ResNet18 | `layer4` + tête | 1e-4 / 1e-3 | [À COMPLÉTER] | forte | 1e-2 |
+
+Matériel : NVIDIA RTX 3050 (4 Go), PyTorch 2.14.1 avec CUDA 12.6.
+
+## 7. Résultats et comparaison des modèles
+
+Toutes les valeurs proviennent des exécutions réelles. Le jeu de test n'a été utilisé qu'une
+fois, après le choix du modèle final sur la validation.
+
+### 7.1 Validation
+
+[À COMPLÉTER : tableau `python -m src.evaluate --data real --compare` (accuracy, macro-F1,
+weighted-F1, macro-F1 par cas), référence de la classe majoritaire.]
+
+### 7.2 Courbes d'apprentissage
+
+[À COMPLÉTER : courbes de perte et d'accuracy (`outputs/figures/real/`), lecture du
+sur-apprentissage et du sous-apprentissage.]
+
+### 7.3 Choix du modèle final
+
+[À COMPLÉTER : modèle retenu sur le macro-F1 de validation et justification, écrite dans
+`docs/decisions.md` avant le test.]
+
+### 7.4 Test final
+
+[À COMPLÉTER : e1, e2 et meilleur e3 sur le test (`--final`) ; métriques par classe ; matrices de
+confusion ; résultat par cas.]
+
+### 7.5 Analyse
+
+[À COMPLÉTER :
+- meilleures et plus faibles classes ;
+- confusions entre classes voisines (ACR3 / ACR4) et confusions graves (ACR5 prédit ACR2) ;
+- influence du déséquilibre ;
+- effet de chaque changement de l'approche 3 ;
+- effet de la sélection des coupes (e2 contre e2_all_images).]
+
+## 8. Interprétabilité et analyse des erreurs
+
+**Méthode : Grad-CAM**, écrit à la main dans `src/gradcam.py`.
+1. On récupère les cartes de caractéristiques du dernier bloc convolutif (`layer4` de ResNet18,
+   cartes 7 x 7 ; dernier bloc du SmallCNN, cartes 14 x 14) et le gradient du score de la classe
+   par rapport à ces cartes.
+2. Chaque carte est pondérée par la moyenne de son gradient : son importance pour la classe.
+3. On fait la somme des cartes pondérées et on garde la partie positive (ReLU).
+4. On agrandit le résultat à 224 x 224 et on le superpose à l'image.
+
+Quand le backbone est gelé, aucun poids ne demande de gradient. On demande donc un gradient sur
+l'image d'entrée, sinon rien ne remonterait jusqu'aux cartes.
+
+Exemples : [À COMPLÉTER : au moins 2 images correctes par classe et 4 erreurs (figure privée), et
+la description de ce que regarde le modèle.]
+
+**Limites de Grad-CAM :**
+- La carte n'est **pas une localisation de lésion validée médicalement**.
+- Sa résolution est faible (7 x 7 pour ResNet18).
+- Les gradients sont moyennés en un poids par carte. Une zone peut donc apparaître sur la carte
+  sans avoir réellement contribué au score : nous l'avons vérifié pendant les tests.
+- Une carte plausible ne prouve pas que le modèle a raisonné comme un radiologue.
+
+## 9. Présentation de l'application
+
+Application **Streamlit** (`streamlit run app.py`). Elle permet de :
+1. charger une image IRM (JPEG ou PNG) ;
+2. afficher l'image prétraitée (224 x 224) ;
+3. obtenir la classe ACR prédite et les **scores des 4 catégories** (diagramme en barres) ;
+4. voir la **carte Grad-CAM** superposée à l'image.
+
+Choix :
+- Le modèle est chargé **une seule fois** (cache) et n'est jamais réentraîné.
+- Le prétraitement est le **même** que pour l'entraînement : un test vérifie que l'application
+  donne exactement les mêmes scores que `evaluate.py`.
+- Un fichier invalide affiche un message d'erreur clair. Les images envoyées restent en mémoire et
+  ne sont jamais enregistrées.
+- Messages permanents :
+  - « Prototype académique. Non destiné au diagnostic médical. » ;
+  - le modèle attend une phase après injection et un seul sein par image ;
+  - un avertissement rouge si le modèle chargé a été entraîné sur des images synthétiques.
+
+[À COMPLÉTER : capture de l'application avec le modèle final (figure privée).]
+
+## 10. Difficultés, limites et perspectives
+
+**Limites connues dès maintenant :**
+- 36 patientes seulement, et 2 à 4 patientes par classe en validation et en test : les métriques
+  varient fortement d'une patiente à l'autre.
+- Sélection des coupes faite par un étudiant, pas par un radiologue.
+- Images JPEG 8 bits issues d'une conversion DICOM, souvent écrêtées à 255.
+- Le modèle travaille sur une coupe 2D et une phase à la fois, sans la cinétique complète.
+- Grad-CAM : voir section 8.
+
+**Difficultés rencontrées :** [À COMPLÉTER]
+
+**Perspectives :** [À COMPLÉTER]
+Exemples possibles :
+- mettre plusieurs phases dans les canaux, comme dans [1] ;
+- validation croisée par patiente ;
+- annotation par un radiologue ;
+- validation sur des données d'un autre centre.
+
+**Utilisation d'outils d'IA :** Claude Code (Anthropic) a servi d'assistant pour écrire le code et
+structurer le rapport. Toutes les décisions, la revue des coupes et l'analyse des résultats sont
+de l'étudiant, qui reste responsable du code remis.
+
+## 11. Conclusion et références
+
+### Conclusion
+
+[À COMPLÉTER]
+
+### Références bibliographiques
+
 
 1. Whitney HM, Li H, Ji Y, Liu P, Giger ML. Comparison of Breast MRI Tumor Classification Using
    Human-Engineered Radiomics, Transfer Learning From Deep Convolutional Neural Networks, and
@@ -148,3 +522,16 @@ l'article est consulté.]
    2023;25:87. doi:10.1186/s13058-023-01687-4
 4. Development and External Validation of a Deep Learning-Based BI-RADS Prediction Model for
    Breast MRI. PubMed 42804814. (Non consulté.)
+
+### Bibliothèques, modèle pré-entraîné et licences
+
+- PyTorch et torchvision (licence BSD-3-Clause), poids ResNet18 `IMAGENET1K_V1` fournis par
+  torchvision. Le modèle vient de : He K. et al., Deep Residual Learning for Image Recognition,
+  CVPR 2016.
+- Grad-CAM : Selvaraju R.R. et al., Grad-CAM: Visual Explanations from Deep Networks via
+  Gradient-based Localization, ICCV 2017.
+- scikit-learn (BSD-3-Clause), NumPy (BSD-3-Clause), pandas (BSD-3-Clause), Matplotlib
+  (licence Matplotlib, de type PSF), Pillow (MIT-CMU), SciPy (BSD-3-Clause).
+- MLflow (Apache 2.0), Streamlit (Apache 2.0).
+
+[À COMPLÉTER en 4A : vérifier chaque licence.]
