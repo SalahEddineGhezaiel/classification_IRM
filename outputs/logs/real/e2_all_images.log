@@ -1,0 +1,7 @@
+epoch   1 train_loss 0.9432 train_acc 0.6342 val_loss 1.9594 val_acc 0.2402 val_macro_f1 0.1997
+epoch   2 train_loss 0.6353 train_acc 0.7830 val_loss 1.9738 val_acc 0.3025 val_macro_f1 0.2853
+epoch   3 train_loss 0.5244 train_acc 0.8238 val_loss 2.0267 val_acc 0.2818 val_macro_f1 0.2667
+epoch   4 train_loss 0.4494 train_acc 0.8505 val_loss 2.2230 val_acc 0.2702 val_macro_f1 0.2428
+epoch   5 train_loss 0.4114 train_acc 0.8671 val_loss 2.1992 val_acc 0.2702 val_macro_f1 0.2561
+epoch   6 train_loss 0.3736 train_acc 0.8804 val_loss 2.2382 val_acc 0.2679 val_macro_f1 0.2585
+epoch   7 train_loss 0.3411 train_acc 0.8937 val_loss 2.3139 val_acc 0.2587 val_macro_f1 0.2542

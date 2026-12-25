@@ -162,3 +162,35 @@ Smoothing is used only for the enhancement score.
 `eda_intensity.png`), although the 99th percentile is higher. The conversion to JPEG probably
 rescaled each image, so the difference W1 - W0 is a help for the review, not a measurement of
 contrast uptake.
+
+## Session 3B: training (REAL, validation only)
+
+**Overfit check:** SmallCNN, frozen ResNet18 and fine-tuned ResNet18 all reach 100% on 20 training
+images (5 per class), so the models, loss and labels work.
+
+**e3c uses the unweighted loss**, because e3a (0.243) beat e3b (0.216) on validation macro-F1.
+
+| Experiment | Train images | Best epoch | Accuracy | Macro-F1 | Weighted-F1 | Macro-F1 per case (12 cases) |
+|---|---|---|---|---|---|---|
+| e1_cnn_scratch | 1479 | 4 | 0.439 | 0.273 | 0.335 | 0.208 |
+| **e2_resnet18_frozen** | 1479 | 2 | 0.349 | **0.349** | 0.327 | 0.454 |
+| e2_all_images | 6548 | 2 | 0.303 | 0.285 | 0.270 | 0.368 |
+| e3a_finetune | 1479 | 11 | 0.268 | 0.243 | 0.274 | 0.125 |
+| e3b_weighted | 1479 | 4 | 0.219 | 0.216 | 0.214 | 0.181 |
+| e3c_augment | 1479 | 10 | 0.289 | 0.264 | 0.267 | 0.359 |
+| Always ACR5 (largest train class) | - | - | 0.337 | 0.126 | - | - |
+
+**Final model: `e2_resnet18_frozen`, written before any use of the test set.** It has the best
+validation macro-F1 (0.349), the rule fixed at the start. It also has the best macro-F1 per case.
+The choice does not change after the test.
+
+- **The result is weak.** Random guessing gives about 0.25. Validation has only 7 patients, and the
+  best epoch was chosen on them, so 0.349 is probably optimistic.
+- **Accuracy alone would mislead:** e1 has the best accuracy (0.439) but gets no ACR3 or ACR4 image right.
+- **Overfitting everywhere:** train accuracy reaches 0.85 to 1.00 while validation stays low. With 22
+  training patients, the models probably learn the patients more than the ACR category.
+- **Changes that did not help are kept as results:** unfreezing `layer4` and class weights lowered the
+  score. Stronger augmentation with weight decay helped a little (0.264 against 0.243), still below e2.
+- **Selection:** training on the selected slices beat training on all slices (0.349 against 0.285).
+- These gaps come from one seed and 7 patients: they show a direction, not a proof.
+- No setting was changed after seeing these results.

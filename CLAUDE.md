@@ -258,7 +258,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 
 **Patient ID rule:** second field of the filename, same number = same patient (see "The real dataset")
 **Lesion review:** finished 25 Dec (73 lesion / 1360 none / 179 unsure), never changed afterwards
-**Final model:** to fill in 3B
+**Final model:** `e2_resnet18_frozen` (validation macro-F1 0.349), chosen before the test, never changed afterwards
 
 - [x] 1A Setup — venv (torch 2.14.1+cu126, RTX 3050 OK), real format: 0 bad names, 36 patients (22 in 2 classes), ACR5 only 9 patients, 5 ACR3 patients have d/g side letter, 2 cases without W0.
   Phases same size, post phases 15-19% brighter at p99 than W0: subtraction usable (see docs/decisions.md).
@@ -279,7 +279,8 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Session 2 approved and pushed on 19 Dec (17 tests pass). Next: lesion review by the user, then session 3.
 - [x] 3A Adapt and explore (real data) — EDA, splits and docs done. Two shortcuts found by the user (corner text, breast side) fixed in preprocess() with orient() and mask_text(), checked by eye.
   No random flip any more; 1 nearly empty image (ACR4, not selected) excluded by content. No denoising.
-- [ ] 3B Train (real data)
+- [x] 3B Train (real data) — val macro-F1: e1 0.273, e2 0.349, e2_all 0.285, e3a 0.243, e3b 0.216, e3c 0.264 (chance ~0.25). Strong overfitting.
+  Final model e2, reason in docs/decisions.md. Test set NOT used yet: 3C runs --final on e1, e2 and e3c (best e3).
 - [ ] 3C Final test (real data)
 - [ ] 4A Report
 - [ ] 4B Submission check

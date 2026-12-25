@@ -9,8 +9,8 @@ from src.data import CLASSES, load_image, normalize, to_unit_square
 from src.evaluate import load_model
 from src.gradcam import gradcam
 
-# Set to the real final model chosen in 3B (by validation macro-F1).
-FINAL_MODEL = Path("models/fake/e2_resnet18_frozen.pt")
+# Chosen in 3B on real validation macro-F1, before the test set was used (docs/decisions.md).
+FINAL_MODEL = Path("models/real/e2_resnet18_frozen.pt")
 
 
 def load_final(path=FINAL_MODEL):

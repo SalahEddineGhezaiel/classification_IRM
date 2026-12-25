@@ -1,0 +1,7 @@
+experiment,data,val_acc,val_macro_f1,val_weighted_f1,val_case_macro_f1,test_acc,test_macro_f1,test_weighted_f1,test_case_macro_f1
+e1_cnn_scratch,REAL,0.439,0.273,0.335,0.208,,,,
+e2_all_images,REAL,0.303,0.285,0.27,0.368,,,,
+e2_resnet18_frozen,REAL,0.349,0.349,0.327,0.454,,,,
+e3a_finetune,REAL,0.268,0.243,0.274,0.125,,,,
+e3b_weighted,REAL,0.219,0.216,0.214,0.181,,,,
+e3c_augment,REAL,0.289,0.264,0.267,0.359,,,,

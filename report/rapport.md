@@ -529,7 +529,7 @@ Les exécutions réelles sont exportées dans `docs/experiments.csv`.
 | e2_all_images | ResNet18, toutes les coupes | tête | - / 1e-3 | non | légère | 0 |
 | e3a_finetune | ResNet18 | `layer4` + tête | 1e-4 / 1e-3 | non | légère | 0 |
 | e3b_weighted | ResNet18 | `layer4` + tête | 1e-4 / 1e-3 | oui | légère | 0 |
-| e3c_augment | ResNet18 | `layer4` + tête | 1e-4 / 1e-3 | [À COMPLÉTER] | forte | 1e-2 |
+| e3c_augment | ResNet18 | `layer4` + tête | 1e-4 / 1e-3 | non (e3a meilleur que e3b) | forte | 1e-2 |
 
 Matériel : NVIDIA RTX 3050 (4 Go), PyTorch 2.14.1 avec CUDA 12.6.
 
@@ -540,18 +540,51 @@ fois, après le choix du modèle final sur la validation.
 
 ### 7.1 Validation
 
-[À COMPLÉTER : tableau `python -m src.evaluate --data real --compare` (accuracy, macro-F1,
-weighted-F1, macro-F1 par cas), référence de la classe majoritaire.]
+Validation : 433 images, 7 patientes, 12 cas.
+
+| Expérience | Accuracy | Macro-F1 | Weighted-F1 | Macro-F1 par cas |
+|---|---|---|---|---|
+| e1_cnn_scratch | 0,439 | 0,273 | 0,335 | 0,208 |
+| **e2_resnet18_frozen** | 0,349 | **0,349** | 0,327 | 0,454 |
+| e2_all_images | 0,303 | 0,285 | 0,270 | 0,368 |
+| e3a_finetune | 0,268 | 0,243 | 0,274 | 0,125 |
+| e3b_weighted | 0,219 | 0,216 | 0,214 | 0,181 |
+| e3c_augment | 0,289 | 0,264 | 0,267 | 0,359 |
+| Toujours prédire ACR5 | 0,337 | 0,126 | - | - |
+
+F1 par classe :
+
+| Expérience | ACR2 | ACR3 | ACR4 | ACR5 |
+|---|---|---|---|---|
+| e1_cnn_scratch | 0,53 | 0,00 | 0,00 | 0,56 |
+| e2_resnet18_frozen | 0,48 | 0,33 | 0,46 | 0,12 |
+| e2_all_images | 0,46 | 0,31 | 0,30 | 0,08 |
+| e3a_finetune | 0,56 | 0,04 | 0,09 | 0,28 |
+| e3b_weighted | 0,44 | 0,12 | 0,22 | 0,08 |
+| e3c_augment | 0,64 | 0,14 | 0,20 | 0,07 |
+
+Les résultats sont faibles : le hasard donne un macro-F1 d'environ 0,25. L'accuracy seule serait
+trompeuse, car e1 a la meilleure (0,439) sans reconnaître une seule image ACR3 ou ACR4.
 
 ### 7.2 Courbes d'apprentissage
 
-[À COMPLÉTER : courbes de perte et d'accuracy (`outputs/figures/real/`), lecture du
-sur-apprentissage et du sous-apprentissage.]
+![Courbes e1](../outputs/figures/real/curves_e1_cnn_scratch.png)
+![Courbes e2](../outputs/figures/real/curves_e2_resnet18_frozen.png)
+![Courbes e3a](../outputs/figures/real/curves_e3a_finetune.png)
+![Courbes e3c](../outputs/figures/real/curves_e3c_augment.png)
+
+- **Sur-apprentissage** dans toutes les expériences : l'accuracy d'entraînement atteint 0,85 à 1,00
+  alors que la validation reste basse. Avec `layer4` dégelé, elle atteint 0,999 dès l'époque 2.
+- **Pas de sous-apprentissage** : tous les modèles apprennent bien les images d'entraînement.
+- Avec 22 patientes d'entraînement, les modèles apprennent probablement les patientes plutôt que la
+  catégorie ACR.
 
 ### 7.3 Choix du modèle final
 
-[À COMPLÉTER : modèle retenu sur le macro-F1 de validation et justification, écrite dans
-`docs/decisions.md` avant le test.]
+Le modèle retenu est **`e2_resnet18_frozen`**, qui a le meilleur macro-F1 de validation (0,349). C'est le
+critère fixé avant l'entraînement. Le choix a été écrit dans `docs/decisions.md` avant toute
+utilisation du test. La meilleure époque est choisie sur ces mêmes 7 patientes, donc 0,349 est
+probablement optimiste.
 
 ### 7.4 Test final
 
