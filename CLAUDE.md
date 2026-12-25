@@ -285,5 +285,6 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Grad-CAM described by the user (report section 8). Session 3 approved and pushed on 25 Dec (23 tests pass). Next: session 4.
 - [x] 4A Report — rapport.md complete, src/build_report.py makes report/private/rapport.docx (16 figures, 35 pages), numbers checked in docs/verification_rapport.md.
   Example grid redrawn after preprocessing; random baseline saved (chance.json). README results still to fill in 4B.
+  4A approved and pushed on 25 Dec (24 tests pass). Final reading of the Word report by the user still to do. Next: 4B.
 - [ ] 4B Submission check
 - [ ] 4C Learning material
