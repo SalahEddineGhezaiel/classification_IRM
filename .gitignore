@@ -3,6 +3,7 @@ data/
 models/
 outputs/private/
 report/private/
+submission/
 mlflow.db
 mlruns/
 mlartifacts/
