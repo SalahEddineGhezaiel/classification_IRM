@@ -642,8 +642,51 @@ aucune image ACR5. Le modèle choisi reste e2, car le choix a été fait avant l
 Quand le backbone est gelé, aucun poids ne demande de gradient. On demande donc un gradient sur
 l'image d'entrée, sinon rien ne remonterait jusqu'aux cartes.
 
-Exemples : [À COMPLÉTER : au moins 2 images correctes par classe et 4 erreurs (figure privée), et
-la description de ce que regarde le modèle.]
+**Exemples.** Les figures privées `gradcam_e2_resnet18_frozen_test.png` (4 images correctes, 4 erreurs)
+et `gradcam_e2_resnet18_frozen_val.png` (7 correctes, 4 erreurs) montrent chaque image avec sa carte.
+L'étudiant les a décrites à l'œil. Il s'agit d'une lecture d'étudiant, pas d'un avis médical : les
+zones rouges ne sont **pas une localisation de lésion validée médicalement**.
+
+Test :
+
+| N° | Vraie classe → prédiction | Zone la plus marquée |
+|---|---|---|
+| 1 | ACR3 → ACR3 | Tissu central du sein |
+| 2 | ACR3 → ACR3 | Haut du sein près du thorax, déborde sur le fond |
+| 3 | ACR4 → ACR4 | Centre du sein, recouvre des points brillants rehaussés |
+| 4 | ACR4 → ACR4 | Haut du sein et structures brillantes près du thorax |
+| 5 | ACR5 → ACR2 (erreur) | Haut et centre du sein ; la masse brillante à droite n'est qu'au bord de la zone rouge |
+| 6 | ACR2 → ACR3 (erreur) | Centre du sein |
+| 7 | ACR4 → ACR3 (erreur) | Zone large sur le sein, recouvre des points brillants et déborde |
+| 8 | ACR3 → ACR4 (erreur) | Bas du sein, près de la pointe |
+
+Validation :
+
+| N° | Zone la plus marquée |
+|---|---|
+| 1, 6, 9, 11 | Tissu central ou inférieur du sein |
+| 2 | Sein, déborde sur le fond |
+| 3, 4 | Haut du sein, près du thorax |
+| 5 (ACR4 correcte), 7 (ACR5 correcte) | Surtout la région du thorax, en haut |
+| 8 (ACR5 → ACR4, erreur) | Tissu central inférieur, proche de la zone brillante irrégulière mais pas dessus |
+| 10 (ACR3 → ACR2, erreur) | Au-dessus du point brillant, pas dessus |
+
+**Lecture d'ensemble :**
+- Les cartes forment de **grandes taches**. Les cartes de `layer4` n'ont que 7 x 7 cases : une fois
+  agrandies à 224 x 224, chaque case couvre 32 x 32 pixels. Une petite lésion ne peut donc pas être
+  délimitée, et un débordement sur le fond peut venir de cet agrandissement.
+- La zone rouge est **rarement exactement sur une lésion apparente**. Elle recouvre parfois des points
+  brillants, mais une tache aussi large peut les recouvrir par hasard.
+- Elle est parfois sur le **thorax**, même pour des prédictions correctes (validation 5 et 7). Ces
+  réussites ne semblent donc pas toutes venir de la lésion.
+- Elle n'est **jamais sur les coins masqués**. C'est cohérent avec la suppression du raccourci du texte
+  (section 4.3), sans être une preuve à soi seul.
+- Les cartes des bonnes et des mauvaises prédictions **se ressemblent**. Grad-CAM ne permet donc pas de
+  savoir quand faire confiance au modèle, ce qui va dans le sens des faibles résultats du test.
+
+**Couverture des exemples :** la figure ne garde qu'une phase par coupe. Sur le test, aucune image ACR5
+n'est correcte, et les 2 seules images ACR2 correctes (une même coupe) ne sont pas affichées. Sur la
+validation, une seule image ACR5 correcte est affichée. Les autres classes ont 2 exemples corrects.
 
 **Limites de Grad-CAM :**
 - La carte n'est **pas une localisation de lésion validée médicalement**.

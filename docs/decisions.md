@@ -215,3 +215,7 @@ The choice does not change after the test.
 - **Checked that this is not a bug:** the class in the name matches the folder for every selected image,
   e2 gets 0.707 accuracy on its own training images with the same evaluation code, and the app gives
   the same scores as `evaluate.py` on 12 real images.
+
+**Grad-CAM, described by the student (not a medical reading):** large blobs, never on the masked corners,
+rarely exactly on an apparent lesion, sometimes on the chest even for correct predictions. Maps of
+correct and wrong predictions look alike. Details in the report, section 8.
