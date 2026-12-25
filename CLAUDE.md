@@ -281,7 +281,8 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   No random flip any more; 1 nearly empty image (ACR4, not selected) excluded by content. No denoising.
 - [x] 3B Train (real data) — val macro-F1: e1 0.273, e2 0.349, e2_all 0.285, e3a 0.243, e3b 0.216, e3c 0.264 (chance ~0.25). Strong overfitting.
   Final model e2, reason in docs/decisions.md. Test set NOT used yet: 3C runs --final on e1, e2 and e3c (best e3).
-- [ ] 3C Final test (real data)
+- [ ] 3C Final test (real data) — done ONCE, never rerun: test macro-F1 e1 0.131, e2 0.099, e3c 0.135 (chance ~0.24). App checked with e2.
+  **Waiting for the user's description of `outputs/private/real/gradcam_e2_resnet18_frozen_{val,test}.png`**, then tick.
 - [ ] 4A Report
 - [ ] 4B Submission check
 - [ ] 4C Learning material

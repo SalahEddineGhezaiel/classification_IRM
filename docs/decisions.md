@@ -194,3 +194,24 @@ The choice does not change after the test.
 - **Selection:** training on the selected slices beat training on all slices (0.349 against 0.285).
 - These gaps come from one seed and 7 patients: they show a direction, not a proof.
 - No setting was changed after seeing these results.
+
+## Session 3C: final test (REAL, run once on 25 December)
+
+497 images, 7 patients, 12 cases. Each cell is validation / test.
+
+| Experiment | Accuracy | Macro-F1 | Weighted-F1 | Macro-F1 per case |
+|---|---|---|---|---|
+| e1_cnn_scratch | 0.439 / 0.147 | 0.273 / 0.131 | 0.335 / 0.096 | 0.208 / 0.183 |
+| **e2_resnet18_frozen (final)** | 0.349 / 0.159 | 0.349 / **0.099** | 0.327 / 0.094 | 0.454 / 0.115 |
+| e3c_augment | 0.289 / 0.135 | 0.264 / 0.135 | 0.267 / 0.113 | 0.359 / 0.222 |
+| Always ACR5 | 0.337 / 0.197 | 0.126 / 0.082 | - | - |
+
+- **The final model does not generalise to new patients.** Its test macro-F1 (0.099) is below random
+  guessing (about 0.24 with these class sizes). The ranking of validation is not confirmed either.
+- **The final model stays e2.** It was chosen before the test, so a better test score of another
+  model changes nothing.
+- e2 predicts ACR3 for 362 of the 497 test images. It recognises no ACR5 image.
+- One ACR4 patient gives 175 of the 231 ACR4 test images, so one patient weighs a lot.
+- **Checked that this is not a bug:** the class in the name matches the folder for every selected image,
+  e2 gets 0.707 accuracy on its own training images with the same evaluation code, and the app gives
+  the same scores as `evaluate.py` on 12 real images.

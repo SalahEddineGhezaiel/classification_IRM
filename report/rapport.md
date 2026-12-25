@@ -588,8 +588,37 @@ probablement optimiste.
 
 ### 7.4 Test final
 
-[À COMPLÉTER : e1, e2 et meilleur e3 sur le test (`--final`) ; métriques par classe ; matrices de
-confusion ; résultat par cas.]
+Test : 497 images, 7 patientes, 12 cas, utilisé une seule fois. Chaque case donne validation / test.
+
+| Expérience | Accuracy | Macro-F1 | Weighted-F1 | Macro-F1 par cas |
+|---|---|---|---|---|
+| e1_cnn_scratch | 0,439 / 0,147 | 0,273 / 0,131 | 0,335 / 0,096 | 0,208 / 0,183 |
+| **e2_resnet18_frozen (final)** | 0,349 / 0,159 | 0,349 / **0,099** | 0,327 / 0,094 | 0,454 / 0,115 |
+| e3c_augment | 0,289 / 0,135 | 0,264 / 0,135 | 0,267 / 0,113 | 0,359 / 0,222 |
+| Toujours prédire ACR5 | 0,337 / 0,197 | 0,126 / 0,082 | - | - |
+
+F1 par classe (validation / test) :
+
+| Expérience | ACR2 | ACR3 | ACR4 | ACR5 |
+|---|---|---|---|---|
+| e1_cnn_scratch | 0,53 / 0,18 | 0,00 / 0,02 | 0,00 / 0,00 | 0,56 / 0,33 |
+| e2_resnet18_frozen | 0,48 / 0,03 | 0,33 / 0,29 | 0,46 / 0,08 | 0,12 / 0,00 |
+| e3c_augment | 0,64 / 0,35 | 0,14 / 0,11 | 0,20 / 0,08 | 0,07 / 0,00 |
+
+Précision et rappel du modèle final sur le test :
+
+| Classe | Précision | Rappel | F1 | Images |
+|---|---|---|---|---|
+| ACR2 | 0,03 | 0,03 | 0,03 | 77 |
+| ACR3 | 0,18 | 0,71 | 0,29 | 91 |
+| ACR4 | 0,16 | 0,05 | 0,08 | 231 |
+| ACR5 | 0,00 | 0,00 | 0,00 | 98 |
+
+![Matrice de confusion du modèle final sur le test](../outputs/figures/real/cm_e2_resnet18_frozen_test.png)
+
+**Le modèle final ne généralise pas à de nouvelles patientes.** Son macro-F1 de test (0,099) est plus bas
+que le hasard (environ 0,24 avec ces effectifs). Il prédit ACR3 pour 362 images sur 497 et ne reconnaît
+aucune image ACR5. Le modèle choisi reste e2, car le choix a été fait avant le test.
 
 ### 7.5 Analyse
 

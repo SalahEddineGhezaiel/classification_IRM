@@ -55,8 +55,9 @@ def overlay(gray, cam, alpha=0.4):
 
 
 def save_examples(name, data, split, per_class=2, n_errors=4):
-    """Grid of Grad-CAM maps: up to `per_class` correct images per class and `n_errors`
-    errors. It shows MRI images, so it goes in outputs/private/ (git-ignored)."""
+    """Grid with each image above its Grad-CAM map: up to `per_class` correct images per class
+    and `n_errors` errors, spread over the true classes and all from different slices.
+    It shows MRI images, so it goes in outputs/private/ (git-ignored)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -69,6 +70,7 @@ def save_examples(name, data, split, per_class=2, n_errors=4):
     model, _ = load_model(Path("models") / data / f"{name}.pt")  # CPU is enough here
     df = with_splits(images_for(data, "selected"), data)
     part = df[df["split"] == split].sample(frac=1, random_state=42)  # fixed random order
+    part = part.drop_duplicates("slice_id")  # phases of one slice look the same
     picked, errors = {c: [] for c in range(len(CLASSES))}, []
     for path, label in zip(part["path"], part["label"]):
         if len(errors) >= n_errors and all(len(v) >= per_class for v in picked.values()):
@@ -78,20 +80,23 @@ def save_examples(name, data, split, per_class=2, n_errors=4):
         item = (gray[0].numpy(), cam, label, pred, probs[pred])
         if pred == label and len(picked[label]) < per_class:
             picked[label].append(item)
-        elif pred != label and len(errors) < n_errors:
+        elif (pred != label and len(errors) < n_errors
+              and sum(e[2] == label for e in errors) < -(-n_errors // len(CLASSES))):
             errors.append(item)
     items = [i for v in picked.values() for i in v] + errors
     if not items:
         raise SystemExit("no image in this split")
     cols = 4
-    fig, axes = plt.subplots((len(items) + cols - 1) // cols, cols, figsize=(3 * cols, 3.2 * (
-        (len(items) + cols - 1) // cols)), squeeze=False)
+    rows = (len(items) + cols - 1) // cols
+    fig, axes = plt.subplots(2 * rows, cols, figsize=(3 * cols, 6.2 * rows), squeeze=False)
     for ax in axes.flat:
         ax.axis("off")
-    for ax, (gray, cam, label, pred, p) in zip(axes.flat, items):
-        ax.imshow(overlay(gray, cam))
-        ax.set_title(f"true {CLASSES[label]} / pred {CLASSES[pred]} ({p:.2f})",
-                     fontsize=8, color="black" if label == pred else "red")
+    for i, (gray, cam, label, pred, p) in enumerate(items):
+        image_ax, map_ax = axes[2 * (i // cols), i % cols], axes[2 * (i // cols) + 1, i % cols]
+        image_ax.imshow(gray, cmap="gray", vmin=0, vmax=1)
+        map_ax.imshow(overlay(gray, cam))
+        image_ax.set_title(f"{i + 1}. true {CLASSES[label]} / pred {CLASSES[pred]} ({p:.2f})",
+                           fontsize=9, color="black" if label == pred else "red")
     out = Path("outputs/private") / data / f"gradcam_{name}_{split}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
