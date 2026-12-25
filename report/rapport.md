@@ -273,8 +273,8 @@ La lecture visuelle d'une grille d'exemples a en revanche révélé **deux racco
 2. **le côté du sein** : le thorax, clair et en haut de l'image, est à gauche ou à droite.
 
 Ils ont la même origine : chaque IRM a été coupée en deux images, une par sein. Le texte et le thorax
-sont donc toujours dans des coins opposés. La mesure sur les 12494 images confirme un lien avec la
-classe, réel mais partiel :
+sont donc dans des coins opposés. Les deux mesures le confirment sur 12418 des 12494 images (99,4 %). Le
+lien avec la classe est réel mais partiel :
 
 | Classe | Thorax à gauche (luminosité) | Thorax à droite (luminosité) | Texte à gauche | Texte à droite |
 |---|---|---|---|---|
@@ -282,6 +282,10 @@ classe, réel mais partiel :
 | ACR3 | 1815 | 2394 | 2340 | 1869 |
 | ACR4 | 704 | 1966 | 1967 | 703 |
 | ACR5 | 1162 | 879 | 879 | 1162 |
+
+Les 76 images restantes (21 ACR2, 54 ACR3, 1 ACR4) expliquent les petits écarts du tableau. Ce sont des
+erreurs de la mesure de luminosité : 75 sont en phase W0 ou W1, et les autres phases des mêmes coupes donnent
+le bon côté. Le prétraitement utilise donc le texte, présent dans un seul coin sur toutes les images.
 
 Dans les images de validation sélectionnées, le lien est total pour deux classes : toutes les images
 ACR4 et ACR5 (84 et 146) ont le thorax à droite. Les deux raccourcis ont été supprimés dans le prétraitement
@@ -297,13 +301,18 @@ testée sur des patientes qu'elle n'a pas vues, donne (hasard : environ 0,25) :
 - Ligne « Toutes » : les 12494 images des 36 patientes, phases W0 à W7. Elle contient donc aussi les
   patientes de validation et de test.
 - Ligne « Sélectionnées » : les 2409 images sélectionnées après injection, des mêmes 36 patientes.
-- La forêt ne reçoit que 3 nombres par image (côté du thorax, texte à gauche, texte à droite), jamais le
-  tissu. Elle est testée par validation croisée à 5 plis, séparés par patiente.
+- La forêt ne reçoit que 3 nombres continus par image, jamais l'image elle-même : la différence de
+  luminosité entre les deux coins du haut (côté du thorax), et la part de pixels clairs dans chacun des
+  deux coins du bas (texte). Ils sont mesurés sur l'image brute, puis sur l'image prétraitée. Elle est testée par validation croisée à 5 plis, séparés par patiente.
 - Aucun modèle ACR n'était encore entraîné, et aucun score de test n'a servi à choisir la correction.
 
 **Ce que cela montre :** après la correction, le côté et le texte ne permettent plus de deviner la classe
 mieux que le hasard. Sur les images sélectionnées, le raccourci était déjà faible avant (0,278). Cela ne
 prouve pas qu'il n'existe aucun autre raccourci.
+
+**Pourquoi 0,240 et pas environ 0,10 ?** Après la correction, les deux mesures du texte valent 0 partout, mais
+la différence de luminosité varie encore d'une image à l'autre. La forêt ne reçoit donc pas des entrées
+constantes : son score est celui du hasard (0,246), pas celui d'une réponse toujours identique (0,07 à 0,13).
 
 **Exemples d'images.** La figure 3 montre 6 images tirées au hasard par classe, toutes phases confondues,
 après le prétraitement (thorax à gauche, texte masqué). C'est sur la version brute de cette grille que les
@@ -459,7 +468,7 @@ Quatre blocs identiques (32, 64, 128 puis 256 filtres). Chaque bloc contient :
 
 | Couche | Rôle |
 |---|---|
-| Convolution 3 x 3 (padding 1) | Détecte des motifs locaux (bords, textures). Deux convolutions 3 x 3 successives voient la même zone qu'une 5 x 5 avec moins de poids |
+| Convolution 3 x 3 (padding 1) | Détecte des motifs locaux (bords, textures) avec peu de poids. La zone de l'image vue par chaque filtre s'agrandit d'un bloc à l'autre, grâce aux convolutions successives et au pooling |
 | BatchNorm | Normalise les activations, ce qui rend l'entraînement plus stable et plus rapide |
 | ReLU | Non-linéarité simple, qui évite l'écrasement des gradients des fonctions sigmoïdes |
 | MaxPool 2 x 2 | Divise la taille par 2 : les couches suivantes voient des zones plus grandes et le calcul diminue |
@@ -719,6 +728,7 @@ toujours ACR3 donnerait 0,077. Cela ne veut pas dire que le modèle a appris « 
 - La règle était fixée avant : choisir sur la validation. Changer après avoir vu le test reviendrait à
   utiliser le test pour choisir le modèle. Il ne resterait alors aucune donnée indépendante pour le juger.
 - L'écart est petit (0,037), avec une seule graine et 7 patientes. Il ne prouve pas que e3c est meilleur.
+  Les écarts sont calculés avant arrondi.
 - e3c est lui aussi sous le hasard : il ne serait pas plus utilisable.
 
 **Ce n'est probablement pas un bug.** Ces vérifications ont été faites :
@@ -785,7 +795,7 @@ toujours ACR3 donnerait 0,077. Cela ne veut pas dire que le modèle a appris « 
 
 ### 7.7 Effet de chaque expérience
 
-Les écarts sont calculés sur le macro-F1 de validation.
+Les écarts portent sur le macro-F1 de validation. Les écarts sont calculés avant arrondi.
 
 | Comparaison | Question | Écart | Lecture |
 |---|---|---|---|

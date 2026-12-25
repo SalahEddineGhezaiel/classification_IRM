@@ -230,6 +230,12 @@ correct and wrong predictions look alike. Details in the report, section 8.
 - **Shortcut check, data used:** "All" = the 12494 images of the 36 patients, W0 to W7, so validation and test
   patients are included. "Selected" = the 2409 selected images. The check only sees 3 numbers per image
   (chest side, text left, text right), before any ACR model was trained.
+- **Shortcut check, why 0.240 after the fix:** the 3 inputs are continuous (`side_stats()` in `src/eda.py`).
+  "Before" is measured on the raw image, "after" on the 224x224 image without its black side bands. After the
+  fix both text shares are exactly 0 on every image, but the brightness contrast of the top corners still
+  varies (12494 distinct values, median -0.609, negative on 99.4%). So the forest gets one varying input that
+  no longer gives the class: chance is 0.246 with these class sizes. Always answering one class would give
+  0.07 to 0.13. The forest was not refitted for this explanation.
 - **Example grid** (`eda_examples.png`): now drawn after preprocessing, so the corner text is hidden.
 - **Marks of the selected slices** (lesion / unsure / added automatically), from `selection.csv` and `splits.csv`:
 

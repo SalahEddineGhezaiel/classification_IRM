@@ -112,10 +112,13 @@ def add_item(doc, indent, marker, text):
     paragraph.paragraph_format.tab_stops.add_tab_stop(Cm(0.7 * (level + 1)))
     paragraph.add_run(("•" if marker in "-*" else marker) + "\t")
     add_text(paragraph, text)
+    return paragraph
 
 
 def add_cover(doc, title, author):
-    for text, size, space in (("Polytechnique Sousse", 14, 0), ("Projet semestriel 4, sujet 1", 14, 90),
+    for text, size, space in (("Polytechnique Sousse", 14, 0),
+                              ("5e année Génie Informatique (DS)", 14, 0),
+                              ("Projet semestriel 4, sujet 1", 14, 90),
                               (title, 24, 60), (f"Réalisé par : {author}", 14, 6),
                               ("Enseignante : Dr.Ing Rihab Laajili", 14, 6),
                               ("Année universitaire 2026/2027", 14, 60),
@@ -196,7 +199,8 @@ def blocks(text):
 def build(text, author, output, figure_dir=SOURCE.parent):
     """Returns the number of figures found in the text and really inserted in the document."""
     doc, numbers = new_document(), []
-    for kind, content in blocks(text):
+    parts = list(blocks(text))
+    for (kind, content), (next_kind, _) in zip(parts, parts[1:] + [("end", None)]):
         if kind == "title" and content[0] == 1:
             doc.core_properties.title, doc.core_properties.author = content[1], author
             add_cover(doc, content[1], author)
@@ -209,9 +213,14 @@ def build(text, author, output, figure_dir=SOURCE.parent):
         elif kind == "table":
             add_table(doc, content)
         elif kind == "item":
-            add_item(doc, *content)
+            paragraph = add_item(doc, *content)
+            # "Messages permanents :" stays with its sub-list
+            paragraph.paragraph_format.keep_with_next = content[2].endswith(":")
         else:
-            add_text(doc.add_paragraph(), content)
+            paragraph = doc.add_paragraph()
+            add_text(paragraph, content)
+            # a line that introduces a list or a table stays on the same page as its start
+            paragraph.paragraph_format.keep_with_next = next_kind in ("item", "table")
     assert numbers == list(range(1, len(numbers) + 1)), f"figure numbers not in order: {numbers}"
     output.parent.mkdir(parents=True, exist_ok=True)
     doc.save(output)

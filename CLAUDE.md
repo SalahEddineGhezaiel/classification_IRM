@@ -283,7 +283,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Final model e2, reason in docs/decisions.md. Test set NOT used yet: 3C runs --final on e1, e2 and e3c (best e3).
 - [x] 3C Final test (real data) — done ONCE, never rerun: test macro-F1 e1 0.131, e2 0.099, e3c 0.135 (chance ~0.24). App checked with e2.
   Grad-CAM described by the user (report section 8). Session 3 approved and pushed on 25 Dec (23 tests pass). Next: session 4.
-- [x] 4A Report — rapport.md complete, src/build_report.py makes report/private/rapport.docx (16 figures, 34 pages), numbers checked in docs/verification_rapport.md.
+- [x] 4A Report — rapport.md complete, src/build_report.py makes report/private/rapport.docx (16 figures, 35 pages), numbers checked in docs/verification_rapport.md.
   Example grid redrawn after preprocessing; random baseline saved (chance.json). README results still to fill in 4B.
 - [ ] 4B Submission check
 - [ ] 4C Learning material

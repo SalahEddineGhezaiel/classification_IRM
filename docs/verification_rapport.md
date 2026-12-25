@@ -36,6 +36,7 @@ Autres nombres, vérifiés séparément :
 | 2.3 : résultats de [4] | Résumé PubMed (PMID 42804814), seul texte lu | OUI |
 | 3.1 / 3.2 : tailles, médianes, images par cas, doublons, côté et texte | Recalcul avec `src/eda.py` sur les 12494 images | OUI |
 | 3.2 : côté du thorax en validation (ACR4 84, ACR5 146) | Recalcul avec `src/data.py` | CORRIGÉ : à droite, pas à gauche |
+| 3.2 : 76 désaccords thorax / texte (21, 54, 1), 99,4 %, 75 en W0 ou W1 ; entrées de la forêt ; hasard 0,246 | Recalcul sur les 12494 images, sans réentraîner la forêt | OUI |
 | 3.3 : images qui atteignent 255 | Recalcul sur les 12494 images | CORRIGÉ : 60 %, pas 55 % |
 | 3.3 : rapport W1-W7 / W0 et corrélation | Recalcul sur 300 coupes tirées au hasard | CORRIGÉ : 1,15 à 1,20 et 0,95 |
 | 3.1 : images quasi identiques (corrélation >= 0,99) | `docs/decisions.md`, non recalculé | OUI |
