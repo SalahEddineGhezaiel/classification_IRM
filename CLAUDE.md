@@ -277,7 +277,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Article 4 added from its abstract (given by the user): trained on BI-RADS but evaluated benign/malignant only. No article reports per-ACR results.
 - [x] 2D Report and README skeleton — report/rapport.md: all 11 sections of 6.2, method/architectures/app written and justified, results [À COMPLÉTER]. README in French.
   Session 2 approved and pushed on 19 Dec (17 tests pass). Next: lesion review by the user, then session 3.
-- [ ] 3A Adapt and explore (real data) — done: loading, EDA, shortcut check, splits, docs. **Waiting for the user's description of `outputs/private/real/eda_examples.png`**, then tick.
+- [ ] 3A Adapt and explore (real data) — done: loading, EDA, shortcut check, splits, docs. Two shortcuts found by the user (corner text, breast side), fixed in preprocess() with orient() and mask_text(). **Waiting for the user's check of `outputs/private/real/masked_check.png`**, then tick.
 - [ ] 3B Train (real data)
 - [ ] 3C Final test (real data)
 - [ ] 4A Report

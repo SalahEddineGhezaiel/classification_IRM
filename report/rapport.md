@@ -259,7 +259,7 @@ Points importants pour la suite :
 ![Intensité moyenne par classe et par phase](../outputs/figures/real/eda_intensity.png)
 
 **Recherche de raccourcis.** Un modèle pourrait reconnaître la classe grâce à un détail technique
-au lieu du tissu. Les médianes sont proches dans les quatre classes :
+au lieu du tissu. Les mesures globales ne montrent rien, car leurs médianes sont proches :
 
 | Classe | Largeur | Intensité moyenne | Écart-type | Intensité des bords | Netteté (variance du laplacien) |
 |---|---|---|---|---|---|
@@ -268,9 +268,30 @@ au lieu du tissu. Les médianes sont proches dans les quatre classes :
 | ACR4 | 227 | 25,4 | 35,9 | 27,2 | 930 |
 | ACR5 | 226 | 27,5 | 37,8 | 28,5 | 992 |
 
-Une forêt aléatoire entraînée sur ces seuls nombres, et testée sur des patientes qu'elle n'a pas
-vues, obtient un macro-F1 de 0,214. Ce n'est pas mieux que le hasard entre 4 classes (environ
-0,25) : aucun raccourci évident n'a été trouvé.
+La lecture visuelle d'une grille d'exemples a en revanche révélé **deux raccourcis** :
+1. **un texte incrusté** dans un coin bas de l'image, à droite ou à gauche ;
+2. **le côté du sein** : le thorax, clair et en haut de l'image, est à gauche ou à droite.
+
+Ils ont la même origine : chaque IRM a été coupée en deux images, une par sein. Le texte et le thorax
+sont donc toujours dans des coins opposés. La mesure sur les 12494 images confirme un lien avec la
+classe, réel mais partiel :
+
+| Classe | Thorax à gauche (luminosité) | Thorax à droite (luminosité) | Texte à gauche | Texte à droite |
+|---|---|---|---|---|
+| ACR2 | 2379 | 1195 | 1216 | 2358 |
+| ACR3 | 1815 | 2394 | 2340 | 1869 |
+| ACR4 | 704 | 1966 | 1967 | 703 |
+| ACR5 | 1162 | 879 | 879 | 1162 |
+
+Dans les images de validation sélectionnées, le lien est total pour deux classes : toutes les images
+ACR4 et ACR5 ont le thorax à gauche. Les deux raccourcis ont été supprimés dans le prétraitement
+(section 4.3), avant tout entraînement. Une forêt aléatoire qui ne voit que le côté et le texte,
+testée sur des patientes qu'elle n'a pas vues, donne (hasard : environ 0,25) :
+
+| Images | Macro-F1 avant correction | Macro-F1 après correction |
+|---|---|---|
+| Toutes | 0,371 | 0,240 |
+| Sélectionnées | 0,278 | 0,273 |
 
 Exemples d'images : [À COMPLÉTER : grille `eda_examples.png` (figure privée) et observations.]
 
@@ -371,12 +392,18 @@ fournit 76 % des coupes ACR4, et une autre 71 % des coupes ACR5.
 Une seule fonction, `preprocess()`, est utilisée par l'entraînement, l'évaluation et
 l'application. Elle applique les étapes suivantes :
 1. **Niveaux de gris**, en `float32`.
-2. **Écrêtage aux 1er et 99e percentiles de l'image**, puis mise à l'échelle entre 0 et 1. Quelques
+2. **Orientation** (`orient()`) : l'image est retournée si besoin pour que le thorax soit toujours à
+   gauche. Le côté est lu grâce au coin du texte, identique dans toutes les phases d'une coupe : une
+   coupe est donc toujours retournée en entier. La luminosité ne sert que pour une image sans texte.
+3. **Masquage du texte** (`mask_text()`) : les 18 lignes du bas et un rectangle de 34 x 42 pixels dans
+   chaque coin bas sont mis à 0. La zone est la même sur toutes les images, sinon le masque
+   lui-même indiquerait quel texte était présent.
+4. **Écrêtage aux 1er et 99e percentiles de l'image**, puis mise à l'échelle entre 0 et 1. Quelques
    pixels extrêmes ne fixent plus le contraste : c'est le tissu qui le fixe. Le calcul est fait
    image par image, donc il n'utilise aucune statistique des autres ensembles (pas de fuite).
-3. **Redimensionnement à 224 x 224 avec marges noires** (padding) plutôt qu'en étirant l'image :
+5. **Redimensionnement à 224 x 224 avec marges noires** (padding) plutôt qu'en étirant l'image :
    la forme réelle du sein est conservée. 224 est la taille attendue par ResNet18.
-4. **3 canaux et normalisation ImageNet** (moyenne et écart-type des images ImageNet), car les
+6. **3 canaux et normalisation ImageNet** (moyenne et écart-type des images ImageNet), car les
    poids pré-entraînés de ResNet18 ont appris sur des images normalisées ainsi.
 
 **Réduction du bruit :** aucun débruitage n'est appliqué à l'entrée du modèle. Aucune image n'est
@@ -590,6 +617,11 @@ Choix :
   tableaux de la section 4.1.
 - Le modèle peut donc apprendre en partie la **visibilité d'une lésion** plutôt que la catégorie
   ACR exacte.
+- **Côté du sein :** chaque classe vient de seins différents, et les côtés ne sont pas équilibrés
+  entre les classes. L'orientation commune supprime le sens de l'image, mais pas toutes les
+  différences entre un sein gauche et un sein droit (le cœur, par exemple).
+- Le masque du texte peut cacher un peu de tissu en bas de l'image : au plus 1,5 % des pixels clairs
+  d'une image sélectionnée, sans compter le tissu déjà recouvert par le texte.
 - La validation et le test n'ont pas la même difficulté : aucune coupe ACR4 de validation n'est
   marquée « lésion », contre 14 sur 33 dans le test.
 - Images JPEG 8 bits issues d'une conversion DICOM, souvent écrêtées à 255.

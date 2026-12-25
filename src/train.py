@@ -21,7 +21,7 @@ from sklearn.metrics import f1_score
 from torch.utils.data import DataLoader
 
 from src.data import (CLASSES, CLIP_PERCENTILES, IMAGE_SIZE, IMAGENET_MEAN, IMAGENET_STD,
-                      MRIDataset, build_augment, images_for, work_dir)
+                      TEXT_CORNER, TEXT_STRIP, MRIDataset, build_augment, images_for, work_dir)
 from src.models import build_model, set_train_mode
 
 DEFAULTS = {"images": "selected", "unfreeze": "none", "lr": 1e-3, "head_lr": 1e-3,
@@ -132,7 +132,9 @@ def checkpoint(model, cfg, data, epoch, f1):
     return {"state_dict": model.state_dict(), "config": cfg, "data": data, "classes": CLASSES,
             "epoch": epoch, "val_macro_f1": f1,
             "preprocessing": {"image_size": IMAGE_SIZE, "clip_percentiles": CLIP_PERCENTILES,
-                              "mean": IMAGENET_MEAN, "std": IMAGENET_STD, "phases": "after W0"}}
+                              "mean": IMAGENET_MEAN, "std": IMAGENET_STD, "phases": "after W0",
+                              "orient": "chest left", "text_strip": TEXT_STRIP,
+                              "text_corner": TEXT_CORNER}}
 
 
 def plot_curves(history, name, data):
@@ -177,7 +179,8 @@ def train(cfg, data):
     best_f1, best_acc, best_epoch, history = -1.0, 0.0, 0, []
     with mlflow.start_run(run_name=cfg["name"]), open(log_path, "w") as log:
         mlflow.log_params({**cfg, "n_train_images": len(train_df), "n_val_images": len(val_df),
-                           "device": str(device), "preprocessing": "gray, clip p1-p99, "
+                           "device": str(device), "preprocessing": "gray, chest left, "
+                           "text masked, clip p1-p99, "
                            "pad to 224, 3ch, ImageNet norm"})
         for epoch in range(1, cfg["epochs"] + 1):
             tr_loss, tr_acc = train_one_epoch(model, train_loader, train_loss_fn, optimizer,

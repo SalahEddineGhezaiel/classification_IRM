@@ -125,11 +125,66 @@ IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 
 
+# Text burned into the bottom of the real images (311 rows high), measured in 3A over all
+# images: up to 27 rows x 30 columns in a corner, and a line 12 rows high along the bottom.
+# Written as shares of the image size, with a margin (JPEG spreads text over 8x8 blocks).
+TEXT_STRIP = 18 / 311                  # rows hidden over the whole width
+TEXT_CORNER = (34 / 311, 42 / 226)     # rows, columns hidden in both bottom corners
+TEXT_LEVEL, TEXT_SHARE = 120, 0.03     # corner with text: >= 10% bright pixels, else <= 1.1%
+
+
+def corner_text(img):
+    """Share of bright pixels in the bottom left and bottom right corners."""
+    h, w = img.shape
+    rows, cols = max(1, round(h * 15 / 311)), max(1, round(w * 50 / 226))
+    corner = img[-rows:] > TEXT_LEVEL
+    return float(corner[:, :cols].mean()), float(corner[:, -cols:].mean())
+
+
+def chest_sides(img):
+    """Mean brightness of the top left and top right corners: the chest is the bright one."""
+    h, w = img.shape
+    rows, cols = max(1, round(h * 60 / 311)), max(1, round(w * 40 / 226))
+    return float(img[:rows, :cols].mean()), float(img[:rows, -cols:].mean())
+
+
+def chest_on_right(img):
+    """The two breasts of one MRI were cut into two images, so the text and the chest are
+    always in opposite corners. The text is used first because it is the same in every phase
+    of a slice, so a slice is never flipped in one phase only. Brightness alone is wrong on
+    0.6% of the images (mostly W0 and W1). It is only used for an image without text."""
+    left, right = corner_text(img)
+    if (left > TEXT_SHARE) != (right > TEXT_SHARE):
+        return left > right
+    top_left, top_right = chest_sides(img)
+    return top_right > top_left
+
+
+def orient(img):
+    """Flip if needed so the chest is always on the left: left and right breasts then look
+    alike, and the side can no longer reveal the class. Needs the text: run before mask_text."""
+    return img[:, ::-1] if chest_on_right(img) else img
+
+
+def mask_text(img):
+    """Hide the burned-in text. The same area is hidden on every image, with or without text,
+    otherwise the black area itself would reveal which text was there."""
+    h, w = img.shape
+    img = img.copy()
+    img[-int(np.ceil(h * TEXT_STRIP)):] = 0
+    rows, cols = int(np.ceil(h * TEXT_CORNER[0])), int(np.ceil(w * TEXT_CORNER[1]))
+    img[-rows:, :cols] = 0
+    img[-rows:, -cols:] = 0
+    return img
+
+
 def to_unit_square(img, size=IMAGE_SIZE):
     """Grayscale array -> 1 x size x size tensor in [0, 1].
+    Orientation and text come first, so the text does not change the percentiles.
     Clipping to percentiles removes a few extreme pixels so contrast is set by the tissue.
     Padding (not stretching) keeps the breast's real shape."""
     import torch
+    img = mask_text(orient(img))
     lo, hi = np.percentile(img, CLIP_PERCENTILES)
     img = np.clip((img - lo) / max(hi - lo, 1e-6), 0, 1).astype(np.float32)
     h, w = img.shape

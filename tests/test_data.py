@@ -1,8 +1,8 @@
 import numpy as np
 import pandas as pd
 
-from src.data import (get_patient_id, parse_name, selected_slice_ids, to_unit_square,
-                      preprocess)
+from src.data import (corner_text, get_patient_id, mask_text, orient, parse_name, preprocess,
+                      selected_slice_ids, to_unit_square)
 
 
 def test_parse_name():
@@ -43,3 +43,49 @@ def test_case_without_w0_all_none_still_gets_3_slices(tmp_path, monkeypatch):
     ids, topped_up = selected_slice_ids(sel)
     assert {i for i in ids if i.startswith("ACR5")} == {"ACR5_7_3", "ACR5_7_4", "ACR5_7_5"}
     assert topped_up == 1
+
+
+def breast(text="right", width=226):
+    """Chest bright at the top left and tissue in the middle, text in one bottom corner."""
+    img = np.zeros((311, width), np.float32)
+    img[:60, :60] = 150
+    img[60:200, 50:150] = 80
+    if text == "right":
+        img[-27:-19, -30:] = img[-11:, -80:-2] = 255  # sizes measured on the real images
+    if text == "left":
+        img[-12:, 8:136] = 255
+    return img
+
+
+def test_orient_puts_chest_left():
+    img = breast()
+    assert np.array_equal(orient(img), img)
+    assert np.array_equal(orient(img[:, ::-1]), img)
+    no_text = breast(text=None)  # brightness decides
+    assert np.array_equal(orient(no_text[:, ::-1]), no_text)
+
+
+def test_orient_is_the_same_for_all_phases():
+    """The text decides, even when one phase has a misleading brightness."""
+    phase = breast()[:, ::-1].copy()  # chest right, text left: must be flipped
+    dark_chest = phase.copy()
+    dark_chest[:60, -60:] = 5
+    dark_chest[:60, :60] = 20
+    for p in (phase, dark_chest):
+        assert np.array_equal(orient(p), p[:, ::-1])
+
+
+def test_mask_text_removes_text_only():
+    for text in ("left", "right"):
+        img = breast(text)
+        masked = mask_text(img)
+        assert corner_text(img) != (0, 0) and masked[-34:].max() == 0  # nothing else is there
+        assert np.array_equal(masked[:-34], img[:-34])
+    assert img[-1].max() == 255  # the original image is not modified
+
+
+def test_model_input_does_not_reveal_side_or_text():
+    right_breast = breast("right")
+    left_breast = breast("left")[:, ::-1].copy()  # text now bottom right...
+    left_breast[-31:] = breast("left")[-31:]      # ...real layout: chest right, text left
+    assert np.array_equal(preprocess(right_breast), preprocess(left_breast))

@@ -95,9 +95,52 @@ Each cell is train / val / test.
 - The split is kept anyway: it was frozen before the review, and changing it now would be a choice
   made after seeing the data.
 
-**Shortcuts:** none found. Image size, brightness, borders and sharpness have close medians in all
-classes. A random forest using only these numbers, tested on patients it has not seen, gets a
-macro-F1 of 0.214 (0.179 with size only), no better than guessing among 4 classes (about 0.25).
+**Shortcuts: two found by the student on the example grid, fixed before any training.** A first check
+on size, brightness, borders and sharpness (macro-F1 0.214) had missed them.
+
+1. **Burned-in text** in one bottom corner: right corner or left corner, on every image.
+2. **Breast side:** the chest (bright, at the top) is on the left or on the right.
+
+They are the same shortcut: each MRI was cut into two images, one per breast, so the text and the
+chest are always in opposite corners. Measured on all 12494 images:
+
+| Class | Chest left (brightness) | Chest right (brightness) | Text left | Text right |
+|---|---|---|---|---|
+| ACR2 | 2379 | 1195 | 1216 | 2358 |
+| ACR3 | 1815 | 2394 | 2340 | 1869 |
+| ACR4 | 704 | 1966 | 1967 | 703 |
+| ACR5 | 1162 | 879 | 879 | 1162 |
+
+- No image has no text or two texts. Chest and text are opposite on 12418 images (99.4%). The other
+  76 are brightness errors (75 in W0 or W1), and no slice is wrong in most of its phases.
+- The link with the class is real but partial: ACR2 is mostly chest left (66%), ACR4 mostly chest
+  right (74%), ACR3 and ACR5 are mixed (43% and 57% chest left).
+- Worse in the selected validation images: **all** ACR4 and ACR5 images have the chest on the left.
+- The image width (226 or 227) also gives the side. After resizing, both become 163 pixels wide.
+
+**Fix, in `preprocess()`, so training, evaluation and the app all use it:**
+- `orient()`: flips the image if needed, so the chest is always on the left. The side is read from
+  the text, which is the same in all phases of a slice, so a slice is never flipped in one phase
+  only. Brightness is used only for an image without text.
+- `mask_text()`: sets the bottom 18 rows, and 34 rows x 42 columns in both bottom corners, to 0
+  (for 226 x 311). The same area on every image, otherwise the mask itself would show which text was
+  there. Done before the percentile clip, so the text no longer changes the contrast.
+
+**Check:** random forest that sees only the chest side and the corner text, tested on patients it has
+not seen (random guessing: about 0.25).
+
+| Images | Macro-F1 before | Macro-F1 after |
+|---|---|---|
+| All | 0.371 | 0.240 |
+| Selected | 0.278 | 0.273 |
+
+- **Limit:** each class comes from different breasts, and the side is not balanced between classes.
+  Orienting removes the direction, not every difference between a left and a right breast (the heart,
+  for example, is near the left breast only).
+- **Limit:** the margin of the mask can hide a little tissue at the bottom: at most 1.5% of the bright
+  pixels of a selected image, 0.03% on average. Tissue already covered by the text is not counted.
+- One ACR4 image is almost black, and nothing is left of it once the text is hidden. It is not
+  selected.
 
 **No denoising of the model input.** The images are not corrupted, and smoothing could remove small
 lesions or their edges. The clip to the 1st-99th percentiles already handles extreme pixels.
