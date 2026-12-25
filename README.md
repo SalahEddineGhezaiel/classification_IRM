@@ -17,6 +17,7 @@ Le rapport est dans [`report/rapport.md`](report/rapport.md), sans les images IR
 
 ## Confidentialité
 
+- Le dépôt GitHub est privé pour protéger la confidentialité des données : l'accès est donné sur invitation.
 - Les images IRM ne sont **pas** dans ce dépôt et ne doivent jamais y être ajoutées.
 - Git ignore `data/`, `models/`, `outputs/private/`, `report/private/` et `submission/`.
 - Les figures qui contiennent des IRM sont seulement dans le rapport Word remis sur Google Classroom.

@@ -7,6 +7,8 @@ submission/
 mlflow.db
 mlruns/
 mlartifacts/
+# Prepared answers for the oral: kept on this computer only
+docs/oral_notes.md
 # Environment
 .venv/
 __pycache__/

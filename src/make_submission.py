@@ -12,7 +12,7 @@ from src.predict import FINAL_MODEL
 
 FOLDER = Path("submission/classification_IRM")
 GITHUB = "https://github.com/SalahEddineGhezaiel/classification_IRM"
-NOT_SUBMITTED = (".claude/", "CLAUDE.md", ".gitignore")
+NOT_SUBMITTED = (".claude/", "CLAUDE.md", ".gitignore", "docs/oral_notes.md")
 # Not on GitHub, so added by name: private file -> place in the package.
 PRIVATE = {"report/private/rapport.docx": "rapport.docx",
            FINAL_MODEL.as_posix(): FINAL_MODEL.as_posix(),
@@ -27,6 +27,7 @@ CONFIDENTIEL : rapport.docx contient des images IRM et data/ des numéros de pat
 Ne pas publier ce dossier.
 
 GitHub : {GITHUB}
+Le dépôt GitHub est privé pour protéger la confidentialité des données : l'accès est donné sur invitation.
 Rapport : rapport.docx
 Modèle final : {FINAL_MODEL.as_posix()} (poids, classes et paramètres de prétraitement)
 

@@ -52,14 +52,14 @@ When the user says "start the next session" (or "start the next step", same mean
 
 ## The real dataset
 
-Filename pattern: `ACR{class}_{patient}_W{phase}_{index}`, for example `ACR3_12_W4_7` (invented example).
+Filename pattern: `ACR{class}_{patient}_W{phase}_{index}`, for example `ACR3_99_W4_7` (invented example).
 
-| Class | Images | Patients | Patient numbers seen |
-|---|---|---|---|
-| ACR2 | 3574 | 17 | 5 to 35 |
-| ACR3 | 4209 | 20 | 1 to 72 |
-| ACR4 | 2670 | 12 | 6 to 36 |
-| ACR5 | 2041 | 9 | 1 to 25 |
+| Class | Images | Patients |
+|---|---|---|
+| ACR2 | 3574 | 17 |
+| ACR3 | 4209 | 20 |
+| ACR4 | 2670 | 12 |
+| ACR5 | 2041 | 9 |
 
 Total 12494 images, largest/smallest class about 2.1. **Checked in 1A (numbers only):**
 - **36 distinct patients**, 22 of them in two classes, so 58 cases. **1612 slices.**
@@ -286,6 +286,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 - [x] 4A Report — rapport.md complete, src/build_report.py makes report/private/rapport.docx (16 figures, 35 pages), numbers checked in docs/verification_rapport.md.
   Example grid redrawn after preprocessing; random baseline saved (chance.json). README results still to fill in 4B.
   4A approved and pushed on 25 Dec (24 tests pass). Final reading of the Word report by the user still to do. Next: 4B.
-- [x] 4B Submission check — README done, clean install OK (GPU and CPU), history clean, `python -m src.make_submission` builds submission/classification_IRM.zip (46 MB).
-  Rerun it after any change to the report or docs. To do by the user: give the professor access to the GitHub repo (404 without login), final reading of the Word report.
+- [x] 4B Submission check — README done, clean install OK (GPU and CPU), no image or real filename in the history, `python -m src.make_submission` builds submission/classification_IRM.zip (46 MB).
+  Rerun it after any change to the report or docs. 4B approved and pushed on 25 Dec (26 tests pass). To do by the user: invite the professor, final reading of the Word report. Next: 4C.
+  **This repo stays private and must never be made public: patient numbers are in its history. The professor gets access as a collaborator.**
 - [ ] 4C Learning material

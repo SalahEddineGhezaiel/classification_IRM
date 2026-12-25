@@ -6,7 +6,7 @@ from src.data import (corner_text, get_patient_id, mask_text, nearly_empty, orie
 
 
 def test_parse_name():
-    assert parse_name("ACR3_12_W4_7.jpg") == {"cls": "ACR3", "patient": 12, "side": "",
+    assert parse_name("ACR3_99_W4_7.jpg") == {"cls": "ACR3", "patient": 99, "side": "",
                                               "phase": 4, "index": 7}
     assert parse_name("x/ACR3_5g_W0_10.jpg")["side"] == "g"
     assert get_patient_id("ACR3_5d_W0_10.jpg") == 5  # side letter is not part of the patient
