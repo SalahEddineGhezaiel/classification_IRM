@@ -84,11 +84,12 @@ def write_splits(data):
 
 
 def summary(df, split_of):
-    """Images and patients per class in each split (numbers only, no IDs)."""
+    """Images, slices and patients per class in each split (numbers only, no IDs)."""
     df = df.assign(split=df["patient"].map(split_of))
-    images = df.groupby(["split", "folder_cls"]).size().unstack(fill_value=0)
-    return images.reindex(index=SPLITS, columns=CLASSES, fill_value=0), \
-        patients_per_class(df, split_of)
+    groups = df.groupby(["split", "folder_cls"])
+    images, slices = [n.unstack(fill_value=0).reindex(index=SPLITS, columns=CLASSES, fill_value=0)
+                      for n in (groups.size(), groups["slice_id"].nunique())]
+    return images, slices, patients_per_class(df, split_of)
 
 
 def main():
@@ -98,8 +99,8 @@ def main():
                         help="draw the split once from all patients (before the review)")
     args = parser.parse_args()
     df, split_of, where = freeze_split(args.data) if args.freeze else write_splits(args.data)
-    images, patients = summary(df, split_of)
-    print(f"{where}\nimages:\n{images}\npatients:\n{patients}")
+    images, slices, patients = summary(df, split_of)
+    print(f"{where}\nimages:\n{images}\nslices:\n{slices}\npatients:\n{patients}")
 
 
 if __name__ == "__main__":

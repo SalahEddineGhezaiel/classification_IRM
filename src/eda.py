@@ -7,6 +7,7 @@ Prints numbers only, never filenames.
 """
 import argparse
 import hashlib
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import matplotlib
@@ -43,6 +44,24 @@ def image_stats(path):
             "md5": hashlib.md5(Path(path).read_bytes()).hexdigest()}
 
 
+def shortcut_check(ok):
+    """Can the class be guessed from global numbers alone, without looking at the tissue?
+    Folds are made by patient, so a patient is never both learned and predicted.
+    Macro-F1 near 0.25 (random guessing, 4 classes) = no obvious shortcut."""
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.metrics import f1_score
+    from sklearn.model_selection import GroupKFold, cross_val_predict
+    for name, cols in {"size only": ["width", "height"],
+                       "size + brightness + borders + sharpness":
+                       ["width", "height", "mean", "std", "border_mean", "sharpness"]}.items():
+        model = RandomForestClassifier(200, min_samples_leaf=20, class_weight="balanced",
+                                       random_state=42, n_jobs=4)
+        pred = cross_val_predict(model, ok[cols], ok["folder_cls"], groups=ok["patient"],
+                                 cv=GroupKFold(5))
+        print(f"shortcut check, {name}: macro-F1 {f1_score(ok['folder_cls'], pred, average='macro'):.3f}")
+    print("width x class (images):\n" + pd.crosstab(ok["folder_cls"], ok["width"]).to_string())
+
+
 def report(df):
     by_cls = df.groupby("folder_cls")
     print("images per class:", by_cls.size().to_dict())
@@ -58,6 +77,7 @@ def report(df):
     # learn them instead of the tissue.
     print("per class (median):\n" + ok.groupby("folder_cls")[
         ["width", "height", "mean", "std", "border_mean", "sharpness"]].median().round(1).to_string())
+    shortcut_check(ok)
     print("nearly empty (std <", EMPTY_STD, "):", int((ok["std"] < EMPTY_STD).sum()))
     blur_limit = ok["sharpness"].quantile(0.01)
     print(f"blurriest 1% threshold (Laplacian var): {blur_limit:.1f}, by class:",
@@ -112,7 +132,9 @@ def main():
     parser.add_argument("--data", choices=["fake", "real"], default="fake")
     args = parser.parse_args()
     df = list_images(args.data)
-    df = pd.concat([df, pd.DataFrame([image_stats(p) for p in df["path"]])], axis=1)
+    with ProcessPoolExecutor(4) as pool:  # 12494 images: 4 processes instead of one
+        stats = list(pool.map(image_stats, df["path"], chunksize=100))
+    df = pd.concat([df, pd.DataFrame(stats)], axis=1)
     report(df)
     plot_charts(df, Path("outputs/figures") / args.data)
     plot_examples(df, Path("outputs/private") / args.data)

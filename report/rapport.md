@@ -250,18 +250,37 @@ Points importants pour la suite :
 
 ### 3.2 Distribution, exemples et qualité
 
-[À COMPLÉTER en session 3 avec `eda.py` :
-- graphiques images / patientes par classe et images par patiente (`outputs/figures/real/`) ;
-- grille d'exemples (figure privée) ;
-- intensités, images corrompues, quasi vides ou floues ;
-- recherche de raccourcis : taille, bords ou luminosité différents selon la classe.]
+![Images et patientes par classe, images par cas](../outputs/figures/real/eda_counts.png)
+
+- **Distribution :** de 56 à 520 images par cas, médiane 169.
+- **Qualité :** aucune image corrompue et aucune copie exacte parmi les 12494 images. Une seule image
+  (ACR4, phase W4) est presque noire.
+
+![Intensité moyenne par classe et par phase](../outputs/figures/real/eda_intensity.png)
+
+**Recherche de raccourcis.** Un modèle pourrait reconnaître la classe grâce à un détail technique
+au lieu du tissu. Les médianes sont proches dans les quatre classes :
+
+| Classe | Largeur | Intensité moyenne | Écart-type | Intensité des bords | Netteté (variance du laplacien) |
+|---|---|---|---|---|---|
+| ACR2 | 226 | 25,7 | 36,0 | 27,8 | 1024 |
+| ACR3 | 227 | 25,9 | 38,3 | 29,5 | 908 |
+| ACR4 | 227 | 25,4 | 35,9 | 27,2 | 930 |
+| ACR5 | 226 | 27,5 | 37,8 | 28,5 | 992 |
+
+Une forêt aléatoire entraînée sur ces seuls nombres, et testée sur des patientes qu'elle n'a pas
+vues, obtient un macro-F1 de 0,214. Ce n'est pas mieux que le hasard entre 4 classes (environ
+0,25) : aucun raccourci évident n'a été trouvé.
+
+Exemples d'images : [À COMPLÉTER : grille `eda_examples.png` (figure privée) et observations.]
 
 ### 3.3 Phases et prise de contraste
 
 `W0` est plus sombre que les phases suivantes au 99e percentile (rapport de 1,14 à 1,19), et les
 phases `W1` à `W7` sont fortement corrélées entre elles (0,94 à 0,95). `W0` est donc la seule
-phase avant injection. La soustraction `W1 - W0` met en évidence les zones qui prennent le
-contraste. Environ 55 % des images atteignent la valeur 255 : la conversion vers JPEG a
+phase avant injection. En moyenne sur toute l'image, `W1` est pourtant plus sombre que `W0` : la
+conversion a probablement changé l'échelle de chaque image. La soustraction est donc une aide
+visuelle qui aide à repérer les zones qui prennent le contraste, pas une mesure. Environ 55 % des images atteignent la valeur 255 : la conversion vers JPEG a
 probablement écrêté les valeurs les plus fortes.
 
 ## 4. Méthodologie de préparation des données
@@ -285,13 +304,31 @@ contour : la segmentation est un autre sujet.
 4. L'entraînement et l'évaluation utilisent les coupes sélectionnées, **phases après injection
    seulement**. `W0` est exclue car elle ne montre pas la prise de contraste.
 
-Résultats de la revue : [À COMPLÉTER : coupes lésion / aucune / incertain par classe, nombre de
-cas complétés à 3 coupes].
+**Résultats de la revue.** Les 1612 coupes ont été examinées avant tout entraînement :
+
+| Classe | Lésion | Aucune | Incertain | Total | Cas | Cas avec moins de 3 coupes gardées | dont 0 |
+|---|---|---|---|---|---|---|---|
+| ACR2 | 0 | 426 | 22 | 448 | 17 | 15 | 8 |
+| ACR3 | 1 | 529 | 43 | 573 | 20 | 14 | 9 |
+| ACR4 | 29 | 250 | 56 | 335 | 12 | 3 | 2 |
+| ACR5 | 43 | 155 | 58 | 256 | 9 | 2 | 1 |
+| **Total** | **73** | **1360** | **179** | **1612** | **58** | **34** | **20** |
+
+34 cas sur 58 ont été complétés. La sélection finale contient 352 coupes :
+
+| Classe | Lésion | Incertain | Ajoutées automatiquement | Coupes sélectionnées |
+|---|---|---|---|---|
+| ACR2 | 0 | 22 | 45 | 67 |
+| ACR3 | 1 | 43 | 40 | 84 |
+| ACR4 | 29 | 56 | 9 | 94 |
+| ACR5 | 43 | 58 | 6 | 107 |
+| **Total** | **73** | **179** | **100** | **352** |
 
 Limites de cette sélection :
 - Elle est faite par un étudiant, pas par un radiologue.
 - Les vaisseaux et le tissu normal prennent aussi le contraste.
-- Les cas ACR2 peuvent ne pas avoir de lésion nette.
+- Les classes ACR2 et ACR3 n'ont presque aucune lésion nette (1 coupe en tout). Beaucoup de leurs
+  coupes (45 sur 67 et 40 sur 84) viennent de l'ajout automatique, pas du choix de l'étudiant.
 - La conversion JPEG a pu modifier les intensités.
 
 ### 4.2 Séparation entraînement / validation / test
@@ -316,10 +353,18 @@ et il laissait toujours une seule patiente ACR4 en validation ou en test.
 | ACR4 | 6 / 3 / 3 |
 | ACR5 | 5 / 2 / 2 |
 
-Images par ensemble : [À COMPLÉTER après la revue].
+Contenu de chaque ensemble après la revue (coupes sélectionnées, phases après injection) :
+
+| Classe | Images train / val / test | Coupes train / val / test |
+|---|---|---|
+| ACR2 | 273 / 119 / 77 | 39 / 17 / 11 |
+| ACR3 | 360 / 84 / 91 | 59 / 12 / 13 |
+| ACR4 | 342 / 84 / 231 | 49 / 12 / 33 |
+| ACR5 | 504 / 146 / 98 | 72 / 21 / 14 |
 
 Avec 2 à 4 patientes par classe en validation et en test, chaque résultat dépend fortement de
-quelques patientes. C'est une limite importante (section 10).
+quelques patientes. C'est une limite importante (section 10). Dans le test, une seule patiente
+fournit 76 % des coupes ACR4, et une autre 71 % des coupes ACR5.
 
 ### 4.3 Prétraitement
 
@@ -334,9 +379,10 @@ l'application. Elle applique les étapes suivantes :
 4. **3 canaux et normalisation ImageNet** (moyenne et écart-type des images ImageNet), car les
    poids pré-entraînés de ResNet18 ont appris sur des images normalisées ainsi.
 
-**Réduction du bruit :** [À COMPLÉTER en 3A, justification de l'utilisation ou non d'un
-débruitage]. Par défaut aucun débruitage n'est appliqué à l'entrée du modèle : un lissage
-pourrait effacer de petites lésions. Le lissage n'est utilisé que pour le score de rehaussement.
+**Réduction du bruit :** aucun débruitage n'est appliqué à l'entrée du modèle. Aucune image n'est
+corrompue, et un lissage pourrait effacer de petites lésions ou leurs contours. L'écrêtage aux
+percentiles limite déjà l'effet des pixels extrêmes. Le lissage n'est utilisé que pour le score de
+rehaussement.
 
 ### 4.4 Augmentation des données
 
@@ -539,6 +585,13 @@ Choix :
 - 36 patientes seulement, et 2 à 4 patientes par classe en validation et en test : les métriques
   varient fortement d'une patiente à l'autre.
 - Sélection des coupes faite par un étudiant, pas par un radiologue.
+- ACR2 et ACR3 n'ont presque aucune lésion nette (1 coupe sur les 73 marquées « lésion »), et
+  beaucoup de leurs coupes viennent de l'ajout automatique (45 sur 67 et 40 sur 84). Voir les
+  tableaux de la section 4.1.
+- Le modèle peut donc apprendre en partie la **visibilité d'une lésion** plutôt que la catégorie
+  ACR exacte.
+- La validation et le test n'ont pas la même difficulté : aucune coupe ACR4 de validation n'est
+  marquée « lésion », contre 14 sur 33 dans le test.
 - Images JPEG 8 bits issues d'une conversion DICOM, souvent écrêtées à 255.
 - Le modèle travaille sur une coupe 2D et une phase à la fois, sans la cinétique complète.
 - Grad-CAM : voir section 8.

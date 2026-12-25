@@ -257,7 +257,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 # Progress
 
 **Patient ID rule:** second field of the filename, same number = same patient (see "The real dataset")
-**Lesion review:** not started
+**Lesion review:** finished 25 Dec (73 lesion / 1360 none / 179 unsure), never changed afterwards
 **Final model:** to fill in 3B
 
 - [x] 1A Setup — venv (torch 2.14.1+cu126, RTX 3050 OK), real format: 0 bad names, 36 patients (22 in 2 classes), ACR5 only 9 patients, 5 ACR3 patients have d/g side letter, 2 cases without W0.
@@ -268,7 +268,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Same seed gives identical epoch logs. e3c `class_weights` must be set to the e3a/e3b winner in 3B.
 - [x] 1D Evaluation — evaluate.py: per-class metrics, macro/weighted-F1, confusion matrix, majority baseline, per-case result, --final for test, --compare, --note, --export (real only).
   Session 1 approved and pushed on 19 Dec (14 tests pass). Before the real review: the user tests review.py by hand on fake data.
-- [ ] Lesion review by the user (real data, after session 1, can be done during session 2)
+- [x] Lesion review by the user (real data) — 34 of 58 cases topped up, 352 slices selected (see docs/decisions.md).
 - [x] 2A Grad-CAM — src/gradcam.py: hooks on layer4[-1] / last SmallCNN block, works with a frozen backbone; `python -m src.gradcam --name X` saves correct+error grids to outputs/private/.
   Fake: e2 8 correct + 4 errors, e1 8 + 2 (only 2 errors exist). Streamlit added to requirements.
 - [x] 2B App — src/predict.py (FINAL_MODEL constant, set in 3B) + app.py; same scores as evaluate.py (test, atol 1e-5), red banner when the model is FAKE.
@@ -277,7 +277,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Article 4 added from its abstract (given by the user): trained on BI-RADS but evaluated benign/malignant only. No article reports per-ACR results.
 - [x] 2D Report and README skeleton — report/rapport.md: all 11 sections of 6.2, method/architectures/app written and justified, results [À COMPLÉTER]. README in French.
   Session 2 approved and pushed on 19 Dec (17 tests pass). Next: lesion review by the user, then session 3.
-- [ ] 3A Adapt and explore (real data)
+- [ ] 3A Adapt and explore (real data) — done: loading, EDA, shortcut check, splits, docs. **Waiting for the user's description of `outputs/private/real/eda_examples.png`**, then tick.
 - [ ] 3B Train (real data)
 - [ ] 3C Final test (real data)
 - [ ] 4A Report

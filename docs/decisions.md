@@ -49,3 +49,61 @@ counts only (no image was viewed).
   A map is a hint, not a proof of where the model looked.
 - **Frozen backbone:** no weight needs a gradient, so `gradcam()` asks for a gradient on
   the input image; otherwise nothing flows back to the feature maps.
+
+## Session 3
+
+**Lesion review (REAL, finished before any training on real data, not changed since).**
+All 1612 slices have a choice.
+
+| Class | Lesion | None | Unsure | Total | Cases | Cases with < 3 lesion + unsure | of which 0 |
+|---|---|---|---|---|---|---|---|
+| ACR2 | 0 | 426 | 22 | 448 | 17 | 15 | 8 |
+| ACR3 | 1 | 529 | 43 | 573 | 20 | 14 | 9 |
+| ACR4 | 29 | 250 | 56 | 335 | 12 | 3 | 2 |
+| ACR5 | 43 | 155 | 58 | 256 | 9 | 2 | 1 |
+| Total | 73 | 1360 | 179 | 1612 | 58 | 34 | 20 |
+
+Cases with fewer than 3 lesion + unsure slices get their 3 highest-scoring slices (34 cases):
+
+| Class | Lesion | Unsure | Added by top-up | Selected slices |
+|---|---|---|---|---|
+| ACR2 | 0 | 22 | 45 | 67 |
+| ACR3 | 1 | 43 | 40 | 84 |
+| ACR4 | 29 | 56 | 9 | 94 |
+| ACR5 | 43 | 58 | 6 | 107 |
+| Total | 73 | 179 | 100 | 352 |
+
+- **Limit 1:** ACR2 and ACR3 have almost no clear lesion (1 slice in total), and many of their
+  slices (45 of 67 and 40 of 84) come from the automatic top-up, not from the student's choice.
+- **Limit 2:** the model may partly learn whether a lesion is visible rather than the exact ACR
+  category. ACR2 and ACR3 could then be hard to tell apart.
+
+**Final split (frozen file, seed 46), selected slices, phases after injection.**
+Each cell is train / val / test.
+
+| Class | Images | Slices | Patients |
+|---|---|---|---|
+| ACR2 | 273 / 119 / 77 | 39 / 17 / 11 | 10 / 4 / 3 |
+| ACR3 | 360 / 84 / 91 | 59 / 12 / 13 | 13 / 3 / 4 |
+| ACR4 | 342 / 84 / 231 | 49 / 12 / 33 | 6 / 3 / 3 |
+| ACR5 | 504 / 146 / 98 | 72 / 21 / 14 | 5 / 2 / 2 |
+
+- **Limit:** one patient gives 76% of the ACR4 test slices and one gives 71% of the ACR5 test
+  slices, so the per-case result must be read next to the per-image one.
+- **Limit:** no ACR4 validation slice is marked "lesion" (6 unsure, 6 added), against 14 of 33 in
+  the test set. Validation and test are not equally difficult.
+- The split is kept anyway: it was frozen before the review, and changing it now would be a choice
+  made after seeing the data.
+
+**Shortcuts:** none found. Image size, brightness, borders and sharpness have close medians in all
+classes. A random forest using only these numbers, tested on patients it has not seen, gets a
+macro-F1 of 0.214 (0.179 with size only), no better than guessing among 4 classes (about 0.25).
+
+**No denoising of the model input.** The images are not corrupted, and smoothing could remove small
+lesions or their edges. The clip to the 1st-99th percentiles already handles extreme pixels.
+Smoothing is used only for the enhancement score.
+
+**Brightness between phases:** the mean intensity is lower in W1 than in W0 (chart
+`eda_intensity.png`), although the 99th percentile is higher. The conversion to JPEG probably
+rescaled each image, so the difference W1 - W0 is a help for the review, not a measurement of
+contrast uptake.
