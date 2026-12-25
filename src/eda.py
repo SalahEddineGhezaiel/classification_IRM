@@ -141,13 +141,14 @@ def plot_charts(df, out):
 
 
 def plot_examples(df, out, per_class=6):
-    """Grid of random images per class. Contains MRI: private folder only."""
+    """Grid of random images per class, as the model sees them (burned-in text hidden).
+    Contains MRI: private folder only."""
     out.mkdir(parents=True, exist_ok=True)
     fig, axes = plt.subplots(len(CLASSES), per_class, figsize=(2 * per_class, 2.2 * len(CLASSES)))
     for i, cls in enumerate(CLASSES):
         sample = df[(df["folder_cls"] == cls) & ~df["corrupted"]].sample(per_class, random_state=42)
         for j, (_, row) in enumerate(sample.iterrows()):
-            axes[i, j].imshow(load_image(row["path"]), cmap="gray")
+            axes[i, j].imshow(to_unit_square(load_image(row["path"]))[0], cmap="gray", vmin=0, vmax=1)
             axes[i, j].set_title(f"{cls} W{row['phase']}", fontsize=8)
             axes[i, j].axis("off")
     fig.tight_layout()

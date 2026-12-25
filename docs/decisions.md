@@ -115,7 +115,8 @@ chest are always in opposite corners. Measured on all 12494 images:
   76 are brightness errors (75 in W0 or W1), and no slice is wrong in most of its phases.
 - The link with the class is real but partial: ACR2 is mostly chest left (66%), ACR4 mostly chest
   right (74%), ACR3 and ACR5 are mixed (43% and 57% chest left).
-- Worse in the selected validation images: **all** ACR4 and ACR5 images have the chest on the left.
+- Worse in the selected validation images: **all** ACR4 and ACR5 images (84 and 146) have the chest on the
+  right before the fix. (Corrected on 25 December: this line said "left" by mistake.)
 - The image width (226 or 227) also gives the side. After resizing, both become 163 pixels wide.
 
 **Fix, in `preprocess()`, so training, evaluation and the app all use it:**
@@ -219,3 +220,28 @@ The choice does not change after the test.
 **Grad-CAM, described by the student (not a medical reading):** large blobs, never on the masked corners,
 rarely exactly on an apparent lesion, sometimes on the chest even for correct predictions. Maps of
 correct and wrong predictions look alike. Details in the report, section 8.
+
+## Session 4A: report
+
+- **Random baseline** (`evaluate.py --baselines`, saved in `outputs/results/real/baselines/chance.json`): each
+  class is guessed with probability 1/4, 10000 simulated draws from the saved class counts only. No model and
+  no image is used. Macro-F1: 0.246 in validation, 0.237 on the test. Per case (12 cases): 0.229 on average,
+  and 95% of the draws are between 0 and 0.50, so no per-case score is clearly better than chance.
+- **Shortcut check, data used:** "All" = the 12494 images of the 36 patients, W0 to W7, so validation and test
+  patients are included. "Selected" = the 2409 selected images. The check only sees 3 numbers per image
+  (chest side, text left, text right), before any ACR model was trained.
+- **Example grid** (`eda_examples.png`): now drawn after preprocessing, so the corner text is hidden.
+- **Marks of the selected slices** (lesion / unsure / added automatically), from `selection.csv` and `splits.csv`:
+
+| Class | Train | Validation | Test |
+|---|---|---|---|
+| ACR2 | 0 / 12 / 27 | 0 / 8 / 9 | 0 / 2 / 9 |
+| ACR3 | 1 / 35 / 23 | 0 / 7 / 5 | 0 / 1 / 12 |
+| ACR4 | 15 / 34 / 0 | 0 / 6 / 6 | 14 / 16 / 3 |
+| ACR5 | 32 / 37 / 3 | 10 / 11 / 0 | 1 / 10 / 3 |
+
+- One ACR5 patient gives 189 of the 504 ACR5 training images.
+- **Recomputed on the images (numbers only):** 59.7% of the 12494 images reach 255 (the first estimate in 1A was
+  55%). On 300 random slices, the 99th percentile of W1 to W7 is 1.15 to 1.20 times the one of W0, and
+  neighbouring phases after injection correlate at 0.95 (median).
+- **Checks of the report numbers:** `docs/verification_rapport.md`.

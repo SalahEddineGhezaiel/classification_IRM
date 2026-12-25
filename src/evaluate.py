@@ -4,6 +4,7 @@ python -m src.evaluate --data fake --names e1_cnn_scratch e2_resnet18_frozen
 python -m src.evaluate --data real --names e3a_finetune --final     (once, at the very end)
 python -m src.evaluate --data fake --compare                        (comparison table)
 python -m src.evaluate --data real --export                         (MLflow -> docs/experiments.csv)
+python -m src.evaluate --data real --baselines                      (chance level, no model is run)
 python -m src.evaluate --data real --names e2_resnet18_frozen --note "head learns slowly..."
 """
 import argparse
@@ -121,6 +122,36 @@ def compare(data):
     print(table.to_string(index=False))
 
 
+def chance_level(support, draws=10000):
+    """Mean scores of guessing each of the 4 classes with probability 1/4, simulated many times.
+    `low` and `high` hold 95% of the macro-F1 values. Each guess is independent."""
+    rng = np.random.default_rng(42)
+    k, support = len(CLASSES), np.array(support)
+    # one confusion matrix per draw: rows = true class, columns = guessed class
+    cm = np.stack([rng.multinomial(n, [1 / k] * k, size=draws) for n in support], axis=1)
+    hits = cm[:, range(k), range(k)]
+    f1 = 2 * hits / (support + cm.sum(1))  # same as 2PR / (P + R)
+    macro = f1.mean(1)
+    low, high = np.percentile(macro, [2.5, 97.5])
+    return {"accuracy": (hits.sum(1) / support.sum()).mean(), "macro_f1": macro.mean(),
+            "weighted_f1": (f1 * support).sum(1).mean() / support.sum(), "low": low, "high": high}
+
+
+def save_baselines(data, name="e2_resnet18_frozen"):
+    """Chance level per image and per case, from the class counts already saved in the result
+    files (the same for every experiment). No model and no image is used."""
+    out = {}
+    for split in ("val", "test"):
+        saved = json.loads((RESULTS / data / f"{name}_{split}.json").read_text())
+        for unit, result in (("images", saved), ("cases", saved["case"])):
+            support = [result["per_class"][c]["support"] for c in CLASSES]
+            out[f"{split}_{unit}"] = {"support": support, **chance_level(support)}
+    folder = RESULTS / data / "baselines"  # a subfolder, so compare() does not read it
+    folder.mkdir(exist_ok=True)
+    (folder / "chance.json").write_text(json.dumps(out, indent=2, default=float))
+    print(json.dumps(out, default=lambda v: round(float(v), 3)))
+
+
 def export_runs():
     """Real MLflow runs -> docs/experiments.csv (parameters, best metric, observation)."""
     import mlflow
@@ -153,6 +184,7 @@ def main():
     parser.add_argument("--final", action="store_true", help="evaluate on the test set")
     parser.add_argument("--compare", action="store_true")
     parser.add_argument("--export", action="store_true")
+    parser.add_argument("--baselines", action="store_true")
     parser.add_argument("--note", help="observation for the run named in --names")
     args = parser.parse_args()
     if args.note:
@@ -163,6 +195,8 @@ def main():
         evaluate(name, args.data, "test" if args.final else "val")
     if args.compare:
         compare(args.data)
+    if args.baselines:
+        save_baselines(args.data)
     if args.export:
         if args.data != "real":
             raise SystemExit("Only real runs are exported.")

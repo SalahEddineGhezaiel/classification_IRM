@@ -110,8 +110,8 @@ mentionne aucune étude de classification BI-RADS ou multiclasse.
 Architectures :
 - des CNN dans toutes les études (AlexNet, ResNet18/50, DenseNet 3D, InceptionResNetV2,
   RetinaNet, Mask R-CNN) ;
-- le transfer learning aide : un AlexNet pré-entraîné atteint une AUC de 0,76, contre 0,68
-  entraîné à partir de zéro (Marrone et al.).
+- le transfer learning semble aider : un AlexNet pré-entraîné atteint une AUC de 0,76, contre 0,68
+  pour la variante que la revue présente comme entraînée à partir de zéro (Marrone et al.).
 
 Données : presque toujours **privées, mono-centriques et rétrospectives** (une seule étude
 prospective), de 42 à 690 patientes selon les études, ce que les auteurs jugent petit pour du
@@ -171,11 +171,11 @@ ne disent rien de la performance sur d'autres machines ou d'autres protocoles.
 
 ### 2.4 Bilan : aucune évaluation par catégorie ACR
 
-Notre tâche (4 catégories ACR2 à ACR5) est **multiclasse et ordonnée**. **Aucun des quatre
+Notre tâche (4 catégories ACR2 à ACR5) est **multiclasse**, avec un niveau de suspicion croissant. **Aucun des quatre
 articles étudiés ne donne de résultats par catégorie ACR / BI-RADS :**
 - [1] et [2] classent les lésions en bénin / malin. [1] cite la BI-RADS des radiologues
-  uniquement comme référence (AUC 0,92) et précise qu'elle est ordinale, donc pas directement
-  comparable.
+  uniquement comme référence (AUC 0,92). L'article demande de lire cette valeur avec prudence, car la
+  BI-RADS n'est pas une vraie échelle ordinale, ce que l'analyse ROC demande.
 - [3] ne mentionne aucune étude BI-RADS.
 - [4] apprend à partir des catégories BI-RADS, mais n'évalue qu'en bénin / malin dans son résumé.
 
@@ -197,9 +197,9 @@ binaires ci-dessus.
 | Données | 1990 lésions, 3 T, mono-centre | 88 patientes, 8904 coupes, base publique TCIA | 42 à 690 patientes, surtout privées | 12 421 examens, 3 centres, 2012-2024, 1,5 T et 3 T ; test externe de 158 examens (21 malins, 137 bénins) | 36 patientes, 58 cas, 12494 images |
 | Validation | Test temporel (année 2017) | Hold-out + validation croisée 5 plis, par patiente | Surtout validation croisée 5 ou 10 plis | Test externe : autre centre, autres machines et protocoles | Par patiente 60/20/20, test utilisé une seule fois |
 | Métriques | AUC (IC 95 %), sensibilité, spécificité | Accuracy, F1, AUC, DeLong, McNemar | AUC, accuracy | AUC (IC 95 %), comparaison aux radiologues (DeLong), valeur prédictive négative | Macro-F1, F1 par classe, matrice de confusion, résultat par cas |
-| Résultat | AUC 0,85 à 0,91 | Accuracy 97,8 %, AUC 0,998 | AUC 0,80 à 0,93 | AUC 0,767 contre 0,913 pour les radiologues ; VPN 97,4 % au seuil BI-RADS > 3 | [À COMPLÉTER] |
+| Résultat | AUC 0,85 à 0,91 | Accuracy 97,8 %, AUC 0,998 | AUC de 0,5 à 1,0, surtout 0,8 à 0,9 | AUC 0,767 contre 0,913 pour les radiologues ; VPN 97,4 % au seuil BI-RADS > 3 | Macro-F1 0,349 en validation et **0,099 sur le test** (hasard : 0,237) : le modèle ne généralise pas |
 | Apport | Fusion radiomique + deep, phases en canaux | Fusion de deux backbones, Grad-CAM | Vue d'ensemble, limites | Validation externe, comparaison aux radiologues | Tâche multiclasse ACR, sélection des coupes avec lésion |
-| Limites | Lésion localisée à la main, binaire | Peu de patientes, un seul centre, gain non significatif, pas de test externe | Données petites, privées et mono-centriques, généralisation, interprétabilité | Moins bon que les radiologues, aucun résultat par catégorie BI-RADS, étude prospective nécessaire | Très peu de patientes, sélection par un étudiant |
+| Limites | Lésion localisée à la main, binaire | Peu de patientes, un seul centre, gain non significatif, pas de test externe | Données petites, privées et mono-centriques, généralisation, interprétabilité | *Résumé seul lu.* Moins bon que les radiologues, aucun résultat par catégorie BI-RADS, étude prospective nécessaire | Très peu de patientes, sélection par un étudiant |
 
 **Ce que nous en retenons pour nos choix :**
 - Le transfer learning depuis ImageNet est l'approche la plus courante quand les données sont
@@ -212,8 +212,8 @@ binaires ci-dessus.
 - Avec si peu de patientes, une séparation stricte par patiente et un test unique sont
   indispensables. Des scores proches de 100 % doivent être regardés avec prudence.
 - Même un modèle entraîné sur plus de 12 000 examens reste limité sur les patientes d'un autre
-  centre (AUC 0,767 contre 0,913 pour les radiologues, [4]). Nos résultats, obtenus sur 36 patientes d'une seule base, ne se généralisent pas
-  automatiquement.
+  centre (AUC 0,767 contre 0,913 pour les radiologues, [4], résumé seul). Nos résultats, obtenus sur
+  36 patientes d'une seule base, ne disent rien sur d'autres centres.
 
 ## 3. Présentation et analyse du jeu de données
 
@@ -250,13 +250,13 @@ Points importants pour la suite :
 
 ### 3.2 Distribution, exemples et qualité
 
-![Images et patientes par classe, images par cas](../outputs/figures/real/eda_counts.png)
+![Figure 1 : Images et patientes par classe, et nombre d'images par cas](../outputs/figures/real/eda_counts.png)
 
 - **Distribution :** de 56 à 520 images par cas, médiane 169.
 - **Qualité :** aucune image corrompue et aucune copie exacte parmi les 12494 images. Une seule image
   (ACR4, phase W4) est presque noire.
 
-![Intensité moyenne par classe et par phase](../outputs/figures/real/eda_intensity.png)
+![Figure 2 : Intensité moyenne des images par classe et par phase](../outputs/figures/real/eda_intensity.png)
 
 **Recherche de raccourcis.** Un modèle pourrait reconnaître la classe grâce à un détail technique
 au lieu du tissu. Les mesures globales ne montrent rien, car leurs médianes sont proches :
@@ -284,7 +284,7 @@ classe, réel mais partiel :
 | ACR5 | 1162 | 879 | 879 | 1162 |
 
 Dans les images de validation sélectionnées, le lien est total pour deux classes : toutes les images
-ACR4 et ACR5 ont le thorax à gauche. Les deux raccourcis ont été supprimés dans le prétraitement
+ACR4 et ACR5 (84 et 146) ont le thorax à droite. Les deux raccourcis ont été supprimés dans le prétraitement
 (section 4.3), avant tout entraînement. Une forêt aléatoire qui ne voit que le côté et le texte,
 testée sur des patientes qu'elle n'a pas vues, donne (hasard : environ 0,25) :
 
@@ -293,16 +293,32 @@ testée sur des patientes qu'elle n'a pas vues, donne (hasard : environ 0,25) :
 | Toutes | 0,371 | 0,240 |
 | Sélectionnées | 0,278 | 0,273 |
 
-Exemples d'images : [À COMPLÉTER : grille `eda_examples.png` (figure privée) et observations.]
+**Quelles données pour cette vérification ?**
+- Ligne « Toutes » : les 12494 images des 36 patientes, phases W0 à W7. Elle contient donc aussi les
+  patientes de validation et de test.
+- Ligne « Sélectionnées » : les 2409 images sélectionnées après injection, des mêmes 36 patientes.
+- La forêt ne reçoit que 3 nombres par image (côté du thorax, texte à gauche, texte à droite), jamais le
+  tissu. Elle est testée par validation croisée à 5 plis, séparés par patiente.
+- Aucun modèle ACR n'était encore entraîné, et aucun score de test n'a servi à choisir la correction.
+
+**Ce que cela montre :** après la correction, le côté et le texte ne permettent plus de deviner la classe
+mieux que le hasard. Sur les images sélectionnées, le raccourci était déjà faible avant (0,278). Cela ne
+prouve pas qu'il n'existe aucun autre raccourci.
+
+**Exemples d'images.** La figure 3 montre 6 images tirées au hasard par classe, toutes phases confondues,
+après le prétraitement (thorax à gauche, texte masqué). C'est sur la version brute de cette grille que les
+deux raccourcis ont été vus.
+
+[Figure 3 (privée) : Six images tirées au hasard pour chaque classe, après prétraitement](../outputs/private/real/eda_examples.png)
 
 ### 3.3 Phases et prise de contraste
 
-`W0` est plus sombre que les phases suivantes au 99e percentile (rapport de 1,14 à 1,19), et les
-phases `W1` à `W7` sont fortement corrélées entre elles (0,94 à 0,95). `W0` est donc la seule
+`W0` est plus sombre que les phases suivantes au 99e percentile (rapport d'environ 1,15 à 1,20), et les
+phases `W1` à `W7` sont fortement corrélées entre elles (environ 0,95). `W0` est donc la seule
 phase avant injection. En moyenne sur toute l'image, `W1` est pourtant plus sombre que `W0` : la
-conversion a probablement changé l'échelle de chaque image. La soustraction est donc une aide
-visuelle qui aide à repérer les zones qui prennent le contraste, pas une mesure. Environ 55 % des images atteignent la valeur 255 : la conversion vers JPEG a
-probablement écrêté les valeurs les plus fortes.
+conversion a probablement changé l'échelle de chaque image. La soustraction aide donc à repérer
+les zones qui prennent le contraste, mais ce n'est pas une mesure. Environ 60 % des images atteignent la
+valeur 255 : la conversion vers JPEG a probablement écrêté les valeurs les plus fortes.
 
 ## 4. Méthodologie de préparation des données
 
@@ -432,8 +448,8 @@ images telles quelles.
 - **Métrique principale : macro-F1.** Toutes les classes comptent autant, même la plus petite.
 - **e3b : perte pondérée par classe.** Le poids d'une classe est n / (k x n_c), calculé sur
   l'ensemble d'entraînement uniquement : les classes rares pèsent plus.
-- **Référence :** le score obtenu en prédisant toujours la classe la plus fréquente. Tout modèle
-  doit faire mieux.
+- **Références :** le score obtenu en prédisant toujours la classe la plus fréquente, et celui du hasard
+  (section 7.1). Un modèle utile doit faire mieux que les deux.
 
 ## 5. Architectures et stratégies d'entraînement
 
@@ -482,8 +498,9 @@ de patientes.
 
 ### 5.3 Approche 3 : amélioration par étapes
 
-Chaque expérience ne change qu'**une seule chose** par rapport à la précédente, pour mesurer
-l'effet de chaque changement.
+Chaque expérience part d'une précédente et change peu de choses, pour mesurer l'effet de chaque
+changement. e3a et e3b changent **une seule chose**. e3c en change deux, dont les effets ne peuvent donc
+pas être séparés.
 
 | Expérience | Changement | Pourquoi |
 |---|---|---|
@@ -535,99 +552,273 @@ Matériel : NVIDIA RTX 3050 (4 Go), PyTorch 2.14.1 avec CUDA 12.6.
 
 ## 7. Résultats et comparaison des modèles
 
-Toutes les valeurs proviennent des exécutions réelles. Le jeu de test n'a été utilisé qu'une
-fois, après le choix du modèle final sur la validation.
+Toutes les valeurs viennent des exécutions réelles enregistrées. Le jeu de test n'a été utilisé
+qu'une fois, après le choix du modèle final sur la validation.
 
-### 7.1 Validation
+**À retenir : aucun modèle ne généralise à de nouvelles patientes. Le modèle final n'est pas
+utilisable pour le diagnostic.**
 
-Validation : 433 images, 7 patientes, 12 cas.
+### 7.1 Effectifs et références
+
+| Ensemble | Images | Patientes | Cas | Coupes |
+|---|---|---|---|---|
+| Entraînement | 1479 | 22 | 34 | 219 |
+| Validation | 433 | 7 | 12 | 62 |
+| Test | 497 | 7 | 12 | 71 |
+
+Un *cas* est une classe et une patiente. Pour le résultat par cas, on fait la moyenne des scores de
+toutes les images du cas, puis on prédit une seule classe.
+
+Les images d'une même patiente se ressemblent beaucoup. Le vrai nombre d'exemples indépendants est donc
+proche du nombre de patientes (7), pas du nombre d'images.
+
+Deux références servent de comparaison :
+- **Classe majoritaire :** on prédit toujours ACR5, la classe qui a le plus d'images d'entraînement
+  (504 sur 1479).
+- **Hasard :** on tire une des 4 classes avec une probabilité de 1/4 pour chaque image. Le calcul
+  n'utilise que le nombre d'images par classe, sans aucun modèle : 10 000 tirages simulés
+  (graine 42), puis la moyenne des scores. Le même calcul est fait sur les 12 cas.
+
+### 7.2 Résultats de validation
 
 | Expérience | Accuracy | Macro-F1 | Weighted-F1 | Macro-F1 par cas |
 |---|---|---|---|---|
 | e1_cnn_scratch | 0,439 | 0,273 | 0,335 | 0,208 |
-| **e2_resnet18_frozen** | 0,349 | **0,349** | 0,327 | 0,454 |
+| **e2_resnet18_frozen** | 0,349 | 0,349 | 0,327 | 0,454 |
 | e2_all_images | 0,303 | 0,285 | 0,270 | 0,368 |
 | e3a_finetune | 0,268 | 0,243 | 0,274 | 0,125 |
 | e3b_weighted | 0,219 | 0,216 | 0,214 | 0,181 |
 | e3c_augment | 0,289 | 0,264 | 0,267 | 0,359 |
-| Toujours prédire ACR5 | 0,337 | 0,126 | - | - |
+| Toujours ACR5 | 0,337 | 0,126 | - | - |
+| Hasard | 0,250 | 0,246 | 0,253 | 0,229 |
 
 F1 par classe :
 
 | Expérience | ACR2 | ACR3 | ACR4 | ACR5 |
 |---|---|---|---|---|
 | e1_cnn_scratch | 0,53 | 0,00 | 0,00 | 0,56 |
-| e2_resnet18_frozen | 0,48 | 0,33 | 0,46 | 0,12 |
+| **e2_resnet18_frozen** | 0,48 | 0,33 | 0,46 | 0,12 |
 | e2_all_images | 0,46 | 0,31 | 0,30 | 0,08 |
 | e3a_finetune | 0,56 | 0,04 | 0,09 | 0,28 |
 | e3b_weighted | 0,44 | 0,12 | 0,22 | 0,08 |
 | e3c_augment | 0,64 | 0,14 | 0,20 | 0,07 |
+| *Images* | 119 | 84 | 84 | 146 |
 
-Les résultats sont faibles : le hasard donne un macro-F1 d'environ 0,25. L'accuracy seule serait
-trompeuse, car e1 a la meilleure (0,439) sans reconnaître une seule image ACR3 ou ACR4.
-
-### 7.2 Courbes d'apprentissage
-
-![Courbes e1](../outputs/figures/real/curves_e1_cnn_scratch.png)
-![Courbes e2](../outputs/figures/real/curves_e2_resnet18_frozen.png)
-![Courbes e3a](../outputs/figures/real/curves_e3a_finetune.png)
-![Courbes e3c](../outputs/figures/real/curves_e3c_augment.png)
-
-- **Sur-apprentissage** dans toutes les expériences : l'accuracy d'entraînement atteint 0,85 à 1,00
-  alors que la validation reste basse. Avec `layer4` dégelé, elle atteint 0,999 dès l'époque 2.
-- **Pas de sous-apprentissage** : tous les modèles apprennent bien les images d'entraînement.
-- Avec 22 patientes d'entraînement, les modèles apprennent probablement les patientes plutôt que la
-  catégorie ACR.
-
-### 7.3 Choix du modèle final
-
-Le modèle retenu est **`e2_resnet18_frozen`**, qui a le meilleur macro-F1 de validation (0,349). C'est le
-critère fixé avant l'entraînement. Le choix a été écrit dans `docs/decisions.md` avant toute
-utilisation du test. La meilleure époque est choisie sur ces mêmes 7 patientes, donc 0,349 est
-probablement optimiste.
-
-### 7.4 Test final
-
-Test : 497 images, 7 patientes, 12 cas, utilisé une seule fois. Chaque case donne validation / test.
-
-| Expérience | Accuracy | Macro-F1 | Weighted-F1 | Macro-F1 par cas |
-|---|---|---|---|---|
-| e1_cnn_scratch | 0,439 / 0,147 | 0,273 / 0,131 | 0,335 / 0,096 | 0,208 / 0,183 |
-| **e2_resnet18_frozen (final)** | 0,349 / 0,159 | 0,349 / **0,099** | 0,327 / 0,094 | 0,454 / 0,115 |
-| e3c_augment | 0,289 / 0,135 | 0,264 / 0,135 | 0,267 / 0,113 | 0,359 / 0,222 |
-| Toujours prédire ACR5 | 0,337 / 0,197 | 0,126 / 0,082 | - | - |
-
-F1 par classe (validation / test) :
+Précision / rappel par classe :
 
 | Expérience | ACR2 | ACR3 | ACR4 | ACR5 |
 |---|---|---|---|---|
-| e1_cnn_scratch | 0,53 / 0,18 | 0,00 / 0,02 | 0,00 / 0,00 | 0,56 / 0,33 |
-| e2_resnet18_frozen | 0,48 / 0,03 | 0,33 / 0,29 | 0,46 / 0,08 | 0,12 / 0,00 |
-| e3c_augment | 0,64 / 0,35 | 0,14 / 0,11 | 0,20 / 0,08 | 0,07 / 0,00 |
+| e1_cnn_scratch | 0,39 / 0,86 | 0,00 / 0,00 | 0,00 / 0,00 | 0,52 / 0,60 |
+| **e2_resnet18_frozen** | 0,54 / 0,44 | 0,23 / 0,60 | 0,48 / 0,45 | 0,29 / 0,08 |
+| e2_all_images | 0,44 / 0,47 | 0,21 / 0,56 | 0,36 / 0,25 | 0,24 / 0,05 |
+| e3a_finetune | 0,55 / 0,56 | 0,04 / 0,05 | 0,09 / 0,10 | 0,32 / 0,25 |
+| e3b_weighted | 0,41 / 0,47 | 0,08 / 0,23 | 0,41 / 0,15 | 0,18 / 0,05 |
+| e3c_augment | 0,59 / 0,71 | 0,11 / 0,20 | 0,20 / 0,20 | 0,13 / 0,05 |
 
-Précision et rappel du modèle final sur le test :
+- Le meilleur modèle, e2, dépasse le hasard (0,349 contre 0,246), mais le score reste faible.
+- e3a et e3b sont au niveau du hasard ou en dessous. e1, e2_all_images et e3c sont à peine au-dessus.
+- L'accuracy seule serait trompeuse : e1 a la meilleure (0,439) sans reconnaître une seule image ACR3
+  ou ACR4.
 
-| Classe | Précision | Rappel | F1 | Images |
+### 7.3 Courbes d'apprentissage
+
+![Figure 4 : Courbes de e1_cnn_scratch (perte et accuracy, entraînement et validation)](../outputs/figures/real/curves_e1_cnn_scratch.png)
+
+![Figure 5 : Courbes de e2_resnet18_frozen, le modèle final](../outputs/figures/real/curves_e2_resnet18_frozen.png)
+
+![Figure 6 : Courbes de e2_all_images](../outputs/figures/real/curves_e2_all_images.png)
+
+![Figure 7 : Courbes de e3a_finetune](../outputs/figures/real/curves_e3a_finetune.png)
+
+![Figure 8 : Courbes de e3b_weighted](../outputs/figures/real/curves_e3b_weighted.png)
+
+![Figure 9 : Courbes de e3c_augment](../outputs/figures/real/curves_e3c_augment.png)
+
+| Expérience | Époque gardée | Accuracy entraînement (époque gardée) | Accuracy validation (époque gardée) | Accuracy entraînement maximale | Perte de validation : première → dernière époque |
+|---|---|---|---|---|---|
+| e1_cnn_scratch | 4 sur 12 | 0,688 | 0,439 | 0,891 | 1,68 → 4,50 |
+| **e2_resnet18_frozen** | 2 sur 7 | 0,651 | 0,349 | 0,852 | 1,66 → 1,82 |
+| e2_all_images | 2 sur 7 | 0,783 | 0,303 | 0,894 | 1,96 → 2,31 |
+| e3a_finetune | 11 sur 16 | 0,998 | 0,268 | 1,000 | 2,47 → 5,13 |
+| e3b_weighted | 4 sur 9 | 0,998 | 0,219 | 1,000 | 2,43 → 5,66 |
+| e3c_augment | 10 sur 15 | 0,997 | 0,289 | 1,000 | 2,15 → 3,43 |
+
+L'accuracy d'entraînement est mesurée pendant l'époque, sur des images augmentées.
+
+**Sur-apprentissage : oui, dans toutes les expériences.**
+- L'accuracy d'entraînement monte alors que celle de validation reste basse.
+- La perte de validation est plus haute à la dernière époque qu'à la première, dans les 6 expériences.
+- C'est très fort quand `layer4` est dégelé : l'accuracy d'entraînement dépasse 0,99 dès l'époque 2.
+- Pour e1, la perte de validation est très instable (de 1,68 à 8,06).
+
+**Sous-apprentissage : ce n'est pas le problème principal.**
+- À la première époque, e1 (0,45) et e2 (0,48) n'ont pas encore bien appris les images d'entraînement.
+  C'est normal en début d'entraînement.
+- Le modèle final est gardé à l'époque 2, avec une accuracy d'entraînement de 0,651. Il n'a donc pas tout
+  appris. Mais continuer n'aide pas : l'entraînement monte à 0,852 et la validation ne progresse plus.
+- Comme son corps est gelé, une part de sous-apprentissage reste possible : les caractéristiques
+  d'ImageNet ne sont peut-être pas adaptées à l'IRM.
+
+### 7.4 Choix du modèle final
+
+Le modèle retenu est **`e2_resnet18_frozen`**, qui a le meilleur macro-F1 de validation (0,349). C'est le
+critère fixé avant l'entraînement. Le choix a été écrit dans `docs/decisions.md` avant toute
+utilisation du test.
+
+La meilleure époque et le meilleur des 6 modèles ont été choisis sur les mêmes 7 patientes. Le score de
+0,349 est donc probablement optimiste.
+
+### 7.5 Test final
+
+Trois modèles ont été évalués une seule fois sur le test : e1, e2 et e3c (la meilleure expérience de
+l'approche 3 en validation). e2_all_images, e3a et e3b n'ont pas de résultat de test.
+
+| Expérience | Accuracy val. | Accuracy test | Macro-F1 val. | Macro-F1 test | Weighted-F1 val. | Weighted-F1 test | Macro-F1 par cas val. | Macro-F1 par cas test |
+|---|---|---|---|---|---|---|---|---|
+| e1_cnn_scratch | 0,439 | 0,147 | 0,273 | 0,131 | 0,335 | 0,096 | 0,208 | 0,183 |
+| **e2_resnet18_frozen** | 0,349 | 0,159 | 0,349 | 0,099 | 0,327 | 0,094 | 0,454 | 0,115 |
+| e3c_augment | 0,289 | 0,135 | 0,264 | 0,135 | 0,267 | 0,113 | 0,359 | 0,222 |
+| Toujours ACR5 | 0,337 | 0,197 | 0,126 | 0,082 | - | - | - | - |
+| Hasard | 0,250 | 0,250 | 0,246 | 0,237 | 0,253 | 0,263 | 0,229 | 0,229 |
+| *Images (patientes)* | 433 (7) | 497 (7) | 433 (7) | 497 (7) | 433 (7) | 497 (7) | 12 cas (7) | 12 cas (7) |
+
+F1 par classe :
+
+| Expérience | ACR2 val. | ACR2 test | ACR3 val. | ACR3 test | ACR4 val. | ACR4 test | ACR5 val. | ACR5 test |
+|---|---|---|---|---|---|---|---|---|
+| e1_cnn_scratch | 0,53 | 0,18 | 0,00 | 0,02 | 0,00 | 0,00 | 0,56 | 0,33 |
+| **e2_resnet18_frozen** | 0,48 | 0,03 | 0,33 | 0,29 | 0,46 | 0,08 | 0,12 | 0,00 |
+| e3c_augment | 0,64 | 0,35 | 0,14 | 0,11 | 0,20 | 0,08 | 0,07 | 0,00 |
+| *Images* | 119 | 77 | 84 | 91 | 84 | 231 | 146 | 98 |
+
+Précision / rappel par classe sur le test :
+
+| Expérience | ACR2 | ACR3 | ACR4 | ACR5 |
 |---|---|---|---|---|
-| ACR2 | 0,03 | 0,03 | 0,03 | 77 |
-| ACR3 | 0,18 | 0,71 | 0,29 | 91 |
-| ACR4 | 0,16 | 0,05 | 0,08 | 231 |
-| ACR5 | 0,00 | 0,00 | 0,00 | 98 |
+| e1_cnn_scratch | 0,11 / 0,53 | 0,04 / 0,01 | 0,00 / 0,00 | 0,34 / 0,32 |
+| **e2_resnet18_frozen** | 0,03 / 0,03 | 0,18 / 0,71 | 0,16 / 0,05 | 0,00 / 0,00 |
+| e3c_augment | 0,30 / 0,42 | 0,07 / 0,25 | 0,21 / 0,05 | 0,00 / 0,00 |
 
-![Matrice de confusion du modèle final sur le test](../outputs/figures/real/cm_e2_resnet18_frozen_test.png)
+![Figure 10 : Matrice de confusion du modèle final sur la validation (433 images, 7 patientes)](../outputs/figures/real/cm_e2_resnet18_frozen_val.png)
 
-**Le modèle final ne généralise pas à de nouvelles patientes.** Son macro-F1 de test (0,099) est plus bas
-que le hasard (environ 0,24 avec ces effectifs). Il prédit ACR3 pour 362 images sur 497 et ne reconnaît
-aucune image ACR5. Le modèle choisi reste e2, car le choix a été fait avant le test.
+![Figure 11 : Matrice de confusion du modèle final sur le test (497 images, 7 patientes)](../outputs/figures/real/cm_e2_resnet18_frozen_test.png)
 
-### 7.5 Analyse
+![Figure 12 : Matrice de confusion de e1_cnn_scratch sur le test](../outputs/figures/real/cm_e1_cnn_scratch_test.png)
 
-[À COMPLÉTER :
-- meilleures et plus faibles classes ;
-- confusions entre classes voisines (ACR3 / ACR4) et confusions graves (ACR5 prédit ACR2) ;
-- influence du déséquilibre ;
-- effet de chaque changement de l'approche 3 ;
-- effet de la sélection des coupes (e2 contre e2_all_images).]
+![Figure 13 : Matrice de confusion de e3c_augment sur le test](../outputs/figures/real/cm_e3c_augment_test.png)
+
+**Le modèle final ne généralise pas.** Son macro-F1 passe de 0,349 en validation à 0,099 sur le test. C'est
+moins que le hasard (0,237) et à peine plus que la classe majoritaire (0,082). Les deux autres modèles
+testés sont aussi sous le hasard. **Aucun ne peut servir à un diagnostic, même comme aide.**
+
+**Pourquoi moins que le hasard ?** Le modèle prédit ACR3 pour 362 images sur 497 (73 %). Un modèle qui
+répond presque toujours la même classe a un F1 proche de 0 sur les autres, donc un macro-F1 bas. Prédire
+toujours ACR3 donnerait 0,077. Cela ne veut pas dire que le modèle a appris « l'inverse » de la réalité.
+
+**Pourquoi garder e2 alors que e3c a un meilleur score de test (0,135 contre 0,099) ?**
+- La règle était fixée avant : choisir sur la validation. Changer après avoir vu le test reviendrait à
+  utiliser le test pour choisir le modèle. Il ne resterait alors aucune donnée indépendante pour le juger.
+- L'écart est petit (0,037), avec une seule graine et 7 patientes. Il ne prouve pas que e3c est meilleur.
+- e3c est lui aussi sous le hasard : il ne serait pas plus utilisable.
+
+**Ce n'est probablement pas un bug.** Ces vérifications ont été faites :
+- la classe du nom correspond au dossier pour toutes les images sélectionnées ;
+- avec le même code d'évaluation, e2 obtient une accuracy de 0,707 sur ses images d'entraînement ;
+- chaque architecture peut apprendre parfaitement 20 images ;
+- l'application donne les mêmes scores que `evaluate.py`.
+
+### 7.6 Analyse des classes et des confusions (modèle final)
+
+**Meilleures et plus faibles classes :**
+- **Validation :** les meilleures sont ACR2 (F1 de 0,48) et ACR4 (0,46). La plus faible est ACR5 (0,12).
+- **Test :** la meilleure est ACR3 (0,29), la plus faible est ACR5 (0,00 : aucune image reconnue sur 98).
+- Le score d'ACR3 est trompeur. Sa précision (0,18) est égale à la part des images ACR3 dans le test
+  (91 sur 497, soit 18 %). Prédire toujours ACR3 donnerait même un F1 un peu plus haut (0,31). Le modèle
+  ne reconnaît donc pas vraiment ACR3 : il la prédit presque partout.
+- Le classement des classes change entre la validation et le test, et d'un modèle à l'autre. Sur le test,
+  la meilleure classe est ACR5 pour e1 (0,33) et ACR2 pour e3c (0,35). On ne peut donc pas dire qu'une
+  classe est plus facile qu'une autre.
+
+**Confusions voisines ou graves :**
+
+| Type d'erreur | Validation (282 erreurs) | Test (418 erreurs) |
+|---|---|---|
+| Une catégorie d'écart (ACR3 / ACR4 par exemple) | 137 (49 %) | 350 (84 %) |
+| Deux catégories d'écart (ACR5 prédit ACR3) | 133 (47 %) | 56 (13 %) |
+| Trois catégories d'écart (ACR5 / ACR2) | 12 (4 %) | 12 (3 %) |
+
+- Sur le test, la confusion principale est ACR4 prédit ACR3 (197 images sur 231), puis ACR2 prédit ACR3
+  (70 sur 77) et ACR5 prédit ACR4 (56 sur 98).
+- La plupart des erreurs de test sont voisines, mais ce n'est **pas** un signe que le modèle comprend
+  l'ordre des catégories. ACR3 est voisine d'ACR2 et d'ACR4 : la prédire presque toujours produit
+  automatiquement des erreurs voisines.
+- **Erreurs les plus graves :** 12 images ACR5 sur 98 sont prédites ACR2, donc une image très suspecte est
+  classée bénigne.
+- Une erreur d'une seule catégorie peut aussi être grave : ACR3 est « probablement bénin » et ACR4
+  « suspect ». Au total, **260 des 329 images ACR4 et ACR5 du test (79 %) sont prédites ACR2 ou ACR3**, contre
+  139 sur 230 (60 %) en validation. En pratique, ce serait dangereux.
+
+**Résultats par cas :**
+
+| Vraie classe | Validation : cas corrects | Test : cas corrects |
+|---|---|---|
+| ACR2 | 2 sur 4 | 0 sur 3 |
+| ACR3 | 2 sur 3 | 3 sur 4 |
+| ACR4 | 2 sur 3 | 0 sur 3 |
+| ACR5 | 0 sur 2 | 0 sur 2 |
+| **Total** | **6 sur 12** | **3 sur 12** |
+
+- Sur le test, le modèle prédit ACR3 pour 9 cas sur 12. Les 3 cas corrects sont tous ACR3.
+- Faire la moyenne des images d'un cas n'améliore donc pas le résultat.
+- Avec 12 cas seulement, le hasard donne un macro-F1 par cas entre 0 et 0,50 dans 95 % des tirages. Même
+  le 0,454 de validation est dans cet intervalle : ces scores par cas ne prouvent rien.
+- Le regroupement utilise la vraie classe pour séparer les deux seins d'une patiente. C'est possible pour
+  une évaluation, mais pas dans une utilisation réelle, où il faudrait regrouper par sein.
+
+**Influence du déséquilibre :**
+- Dans les données complètes, ACR3 a le plus d'images. Après la sélection, c'est ACR5 (504 images
+  d'entraînement contre 273 pour ACR2, soit un rapport de 1,8).
+- Pourtant ACR5 est la classe la moins bien reconnue par e2. Avoir beaucoup d'images ne suffit donc pas.
+- Le déséquilibre important est peut-être celui des **patientes** : ACR5 n'en a que 5 à l'entraînement, et une
+  seule fournit 189 de ses 504 images. ACR3 en a 13.
+- La perte pondérée (e3b) n'a pas aidé. Elle compte les images, pas les patientes.
+
+### 7.7 Effet de chaque expérience
+
+Les écarts sont calculés sur le macro-F1 de validation.
+
+| Comparaison | Question | Écart | Lecture |
+|---|---|---|---|
+| e2 contre e1 | Le transfer learning aide-t-il ? | +0,076 | Oui en validation, mais pas sur le test (0,099 contre 0,131) |
+| e2_all_images contre e2 | Faut-il garder toutes les coupes ? | -0,064 | 4,4 fois plus d'images n'ont pas aidé |
+| e3a contre e2 | Faut-il dégeler `layer4` ? | -0,106 | N'a pas aidé : sur-apprentissage plus fort |
+| e3b contre e3a | Faut-il pondérer la perte ? | -0,028 | N'a pas aidé, écart petit |
+| e3c contre e3a | Augmentation forte et weight decay ? | +0,021 | Écart trop petit pour parler d'amélioration, toujours sous e2 |
+
+- **L'approche 3 n'a pas amélioré l'approche 2.** C'est un résultat valable : avec si peu de patientes, rendre
+  plus de couches entraînables a surtout permis de mieux mémoriser l'entraînement.
+- e3c change deux choses à la fois (augmentation et weight decay). On ne peut pas séparer leurs effets.
+- Chaque expérience a été lancée avec **une seule graine** et validée sur **7 patientes**. Ces écarts donnent
+  une direction, pas une preuve. Le classement e2 puis e1 puis e3c de la validation n'est d'ailleurs pas
+  confirmé sur le test.
+
+### 7.8 Causes possibles de l'échec
+
+Ce sont des **hypothèses**. Aucune n'a été prouvée par une expérience.
+
+1. **Trop peu de patientes.** Avec 22 patientes d'entraînement, le modèle reconnaît peut-être des détails
+   propres à chaque patiente plutôt que la catégorie ACR.
+2. **Peu de lésions nettes.** Sur les 352 coupes sélectionnées, seules 73 ont une lésion nette. 179 sont
+   incertaines et 100 ont été ajoutées par le score de rehaussement. Beaucoup d'images ne montrent
+   peut-être rien qui corresponde à leur catégorie.
+3. **Des coupes différentes d'un ensemble à l'autre.** Pour ACR5, 32 coupes sur 72 ont une lésion nette à
+   l'entraînement, contre 1 sur 14 dans le test. Pour ACR4, c'est 0 sur 12 en validation et 14 sur 33
+   dans le test. Le modèle a peut-être appris « lésion bien visible » au lieu de « ACR5 ».
+4. **Une sélection faite par un étudiant.** Un radiologue aurait peut-être choisi d'autres coupes.
+5. **Le poids d'une seule patiente.** Une patiente fournit 175 des 231 images ACR4 du test. Si le modèle se
+   trompe sur elle, tout le score d'ACR4 baisse.
+6. **Un choix fait sur 7 patientes.** e2 est le meilleur de 6 modèles sur seulement 7 patientes de validation.
+   Il a peut-être été en partie choisi par chance.
 
 ## 8. Interprétabilité et analyse des erreurs
 
@@ -642,10 +833,14 @@ aucune image ACR5. Le modèle choisi reste e2, car le choix a été fait avant l
 Quand le backbone est gelé, aucun poids ne demande de gradient. On demande donc un gradient sur
 l'image d'entrée, sinon rien ne remonterait jusqu'aux cartes.
 
-**Exemples.** Les figures privées `gradcam_e2_resnet18_frozen_test.png` (4 images correctes, 4 erreurs)
-et `gradcam_e2_resnet18_frozen_val.png` (7 correctes, 4 erreurs) montrent chaque image avec sa carte.
+**Exemples.** Les figures 14 (test : 4 images correctes, 4 erreurs) et 15 (validation : 7 correctes,
+4 erreurs) montrent chaque image prétraitée (texte masqué) au-dessus de sa carte.
 L'étudiant les a décrites à l'œil. Il s'agit d'une lecture d'étudiant, pas d'un avis médical : les
 zones rouges ne sont **pas une localisation de lésion validée médicalement**.
+
+[Figure 14 (privée) : Grad-CAM du modèle final sur le test. Titre noir : prédiction correcte, titre rouge : erreur](../outputs/private/real/gradcam_e2_resnet18_frozen_test.png)
+
+[Figure 15 (privée) : Grad-CAM du modèle final sur la validation. Titre noir : prédiction correcte, titre rouge : erreur](../outputs/private/real/gradcam_e2_resnet18_frozen_val.png)
 
 Test :
 
@@ -685,15 +880,20 @@ Validation :
   savoir quand faire confiance au modèle, ce qui va dans le sens des faibles résultats du test.
 
 **Couverture des exemples :** la figure ne garde qu'une phase par coupe. Sur le test, aucune image ACR5
-n'est correcte, et les 2 seules images ACR2 correctes (une même coupe) ne sont pas affichées. Sur la
+n'est correcte, et les 2 seules images ACR2 correctes ne sont pas affichées. Sur la
 validation, une seule image ACR5 correcte est affichée. Les autres classes ont 2 exemples corrects.
 
 **Limites de Grad-CAM :**
 - La carte n'est **pas une localisation de lésion validée médicalement**.
 - Sa résolution est faible (7 x 7 pour ResNet18).
 - Les gradients sont moyennés en un poids par carte. Une zone peut donc apparaître sur la carte
-  sans avoir réellement contribué au score : nous l'avons vérifié pendant les tests.
+  sans avoir réellement contribué au score.
 - Une carte plausible ne prouve pas que le modèle a raisonné comme un radiologue.
+- La lecture porte sur 19 images seulement, faite par une seule personne qui connaissait la vraie classe et
+  la prédiction (elles sont écrites sur la figure).
+
+**Analyse des erreurs.** Les erreurs sont comptées et classées par gravité dans la section 7.6. Grad-CAM ne
+donne pas d'explication claire de ces erreurs, puisque les cartes correctes et fausses se ressemblent.
 
 ## 9. Présentation de l'application
 
@@ -714,11 +914,19 @@ Choix :
   - le modèle attend une phase après injection et un seul sein par image ;
   - un avertissement rouge si le modèle chargé a été entraîné sur des images synthétiques.
 
-[À COMPLÉTER : capture de l'application avec le modèle final (figure privée).]
+La figure 16 montre l'application avec le modèle final. L'image a été tirée au hasard dans la validation.
+Le modèle **se trompe** sur cet exemple : il prédit ACR4 alors que la vraie classe est ACR5.
+
+[Figure 16 (privée) : Application avec le modèle final, sur une image de validation tirée au hasard (vraie classe ACR5, prédiction ACR4)](../outputs/private/real/app.png)
+
+L'application sert à montrer le fonctionnement du pipeline. Comme le modèle ne généralise pas
+(section 7.5), ses prédictions n'ont **aucune valeur médicale**.
 
 ## 10. Difficultés, limites et perspectives
 
-**Limites connues dès maintenant :**
+### 10.1 Limites
+
+- **Le modèle ne généralise pas** : macro-F1 de 0,099 sur le test, sous le hasard (0,237).
 - 36 patientes seulement, et 2 à 4 patientes par classe en validation et en test : les métriques
   varient fortement d'une patiente à l'autre.
 - Sélection des coupes faite par un étudiant, pas par un radiologue.
@@ -738,29 +946,77 @@ Choix :
   marquée « lésion », contre 14 sur 33 dans le test.
 - Images JPEG 8 bits issues d'une conversion DICOM, souvent écrêtées à 255.
 - Le modèle travaille sur une coupe 2D et une phase à la fois, sans la cinétique complète.
+- Une seule graine par expérience et un seul découpage des patientes : la variation des scores n'est pas
+  mesurée.
+- La vérification des raccourcis a utilisé toutes les patientes, y compris celles du test (section 3.2).
 - Grad-CAM : voir section 8.
 
-**Difficultés rencontrées :** [À COMPLÉTER]
+### 10.2 Difficultés rencontrées
 
-**Perspectives :** [À COMPLÉTER]
-Exemples possibles :
-- mettre plusieurs phases dans les canaux, comme dans [1] ;
-- validation croisée par patiente ;
-- annotation par un radiologue ;
-- validation sur des données d'un autre centre.
+- **Comprendre les données.** Une même patiente peut être dans deux classes, une par sein (22 patientes sur 36).
+  Il a fallu la garder dans un seul ensemble.
+- **Découper avec peu de patientes.** `StratifiedGroupKFold` laissait une seule patiente ACR4 en validation
+  ou en test. Il a été remplacé par un tirage par patiente avec un minimum de 2 patientes par classe.
+- **Trouver les coupes utiles.** Il a fallu regarder 1612 coupes sans être radiologue. 179 sont restées
+  incertaines.
+- **Voir les raccourcis.** Les statistiques globales n'avaient rien montré. C'est en regardant les images que
+  le texte et le côté du sein ont été repérés.
+- **Protéger les données.** Les images réelles ne devaient ni être publiées ni être envoyées à un service
+  externe. Les scripts n'affichent que des nombres, et les figures avec IRM restent hors de GitHub.
+- **Accepter un mauvais résultat.** Le test a été utilisé une seule fois, et rien n'a été modifié ensuite pour
+  améliorer le score.
 
-**Utilisation d'outils d'IA :** Claude Code (Anthropic) a servi d'assistant pour écrire le code et
-structurer le rapport. Toutes les décisions, la revue des coupes et l'analyse des résultats sont
-de l'étudiant, qui reste responsable du code remis.
+### 10.3 Perspectives
+
+- **Plus de patientes**, surtout ACR4 et ACR5. C'est sans doute le besoin principal.
+- **Annotation par un radiologue** des coupes qui montrent la lésion.
+- **Validation croisée par patiente avec plusieurs graines**, pour mesurer la variation des scores au lieu de
+  dépendre de 7 patientes.
+- **Plusieurs phases dans les canaux** de l'image, comme dans [1], pour que le modèle voie la prise de contraste.
+- **Commencer par une tâche plus simple**, par exemple ACR2-3 contre ACR4-5, puis revenir aux 4 classes.
+- **Une perte qui tient compte de la gravité**, pour pénaliser plus une erreur ACR5 → ACR2 qu'une erreur voisine.
+- **Validation sur un autre centre**, si un modèle réussit d'abord sur nos propres patientes de test.
+
+Ces idées devraient être évaluées sur de **nouvelles patientes** : le test actuel a déjà été utilisé.
+
+### 10.4 Utilisation d'outils d'IA
+
+Claude Code (Anthropic) a été utilisé comme assistant pour :
+- écrire et tester une grande partie du code ;
+- lancer les scripts ;
+- rédiger et structurer ce rapport, y compris des propositions d'analyse à partir des résultats enregistrés.
+
+L'étudiant a :
+- examiné à la main les 1612 coupes ;
+- repéré les deux raccourcis sur les images ;
+- décrit les cartes Grad-CAM ;
+- relu et validé les choix.
+
+Les images réelles n'ont pas été montrées à l'assistant : il n'a lu que des nombres et des graphiques sans
+IRM. L'étudiant reste responsable de la compréhension et de la justification du code remis.
 
 ## 11. Conclusion et références
 
 ### Conclusion
 
-[À COMPLÉTER]
+Ce projet a construit un pipeline complet pour classer des images IRM mammaires en ACR2, ACR3, ACR4 et
+ACR5 : préparation des données, trois approches, évaluation, Grad-CAM et application.
+
+**Le résultat principal est négatif.** Le modèle final, un ResNet18 gelé, obtient un macro-F1 de 0,349 en
+validation, mais 0,099 sur 7 nouvelles patientes, moins que le hasard (0,237). Il ne reconnaît aucune image
+ACR5 du test. **Il ne généralise pas et n'est pas utilisable pour le diagnostic.**
+
+Le fine-tuning, la perte pondérée et l'augmentation plus forte n'ont pas dépassé le modèle gelé. Les causes les
+plus probables sont le petit nombre de patientes et le manque de lésions nettes, mais ce sont des hypothèses.
+
+Le projet montre surtout l'importance de la méthode :
+- séparer les données par patiente ;
+- chercher les raccourcis avant d'entraîner ;
+- choisir le modèle sur la validation et n'utiliser le test qu'une fois.
+
+Sans ces précautions, un score plus élevé mais trompeur aurait pu être présenté.
 
 ### Références bibliographiques
-
 
 1. Whitney HM, Li H, Ji Y, Liu P, Giger ML. Comparison of Breast MRI Tumor Classification Using
    Human-Engineered Radiomics, Transfer Learning From Deep Convolutional Neural Networks, and
@@ -777,13 +1033,18 @@ de l'étudiant, qui reste responsable du code remis.
 
 ### Bibliothèques, modèle pré-entraîné et licences
 
-- PyTorch et torchvision (licence BSD-3-Clause), poids ResNet18 `IMAGENET1K_V1` fournis par
-  torchvision. Le modèle vient de : He K. et al., Deep Residual Learning for Image Recognition,
-  CVPR 2016.
+- **PyTorch** et **torchvision** : licence BSD-3-Clause (le paquet PyTorch contient aussi des composants sous
+  Apache-2.0, MIT, BSD-2-Clause et BSL-1.0).
+- **Poids ResNet18 `IMAGENET1K_V1`**, fournis par torchvision et entraînés sur ImageNet. Torchvision précise que
+  les modèles pré-entraînés peuvent avoir leurs propres conditions, liées au jeu de données d'entraînement.
+  Ils sont utilisés ici uniquement dans un cadre pédagogique. Architecture : He K. et al., Deep Residual
+  Learning for Image Recognition, CVPR 2016.
 - Grad-CAM : Selvaraju R.R. et al., Grad-CAM: Visual Explanations from Deep Networks via
   Gradient-based Localization, ICCV 2017.
-- scikit-learn (BSD-3-Clause), NumPy (BSD-3-Clause), pandas (BSD-3-Clause), Matplotlib
-  (licence Matplotlib, de type PSF), Pillow (MIT-CMU), SciPy (BSD-3-Clause).
-- MLflow (Apache 2.0), Streamlit (Apache 2.0).
+- **scikit-learn, NumPy, pandas, SciPy** : BSD-3-Clause.
+- **Matplotlib** : licence Matplotlib, de type PSF. **Pillow** : MIT-CMU.
+- **MLflow, Streamlit** : Apache-2.0.
+- **PyYAML, pytest, python-docx** : MIT.
 
-[À COMPLÉTER en 4A : vérifier chaque licence.]
+Les licences ont été vérifiées dans les métadonnées des paquets installés. Les données IRM ont été fournies par
+l'enseignante, pour ce projet uniquement.

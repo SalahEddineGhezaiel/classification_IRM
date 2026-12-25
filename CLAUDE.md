@@ -67,7 +67,7 @@ Total 12494 images, largest/smallest class about 2.1. **Checked in 1A (numbers o
 - **Side letters:** 5 ACR3 patients have `d` or `g` after their number (droite / gauche, 757 files each). The patient is still the number only. The slice key includes the letter.
 - **Missing phases:** 56 cases have W0 to W7. One case has only W4 to W7 and one has W1, W2, W5, W6, W7, so **2 cases have no W0**: their slices get no score and are reviewed on the early phase only. 11 of the 1612 slices miss a phase that their case has.
 - Images are 226 or 227 x 311, 8-bit grayscale JPEG. All phases of a slice have the same size.
-- W0 is darker at the 99th percentile than the phases after injection (ratio 1.14 to 1.19), and W1 to W7 correlate at 0.94 to 0.95 with each other. So W0 is treated as the only phase before injection and the subtraction is used. About 55% of images reach 255 (the conversion probably cut the brightest values).
+- W0 is darker at the 99th percentile than the phases after injection (ratio 1.14 to 1.19), and W1 to W7 correlate at 0.94 to 0.95 with each other. So W0 is treated as the only phase before injection and the subtraction is used. About 60% of images reach 255 (recomputed in 4A) (the conversion probably cut the brightest values).
 - **No duplicates across classes:** 0 exact copies (file hash) and 0 near-identical images (thumbnail correlation >= 0.99), for both same-patient and different-patient pairs. For the same patient, phase and index in two classes, the correlation is at most 0.49 (two different breasts).
 
 **Split rule (decided 18-19 December, from patient counts only, before any training):** random split of the 36 patients, 60/20/20 (22/7/7 patients), at least 2 patients per class in validation and in test. Seeds are tried from 42 upwards and the first that works is kept: **seed 46**. The split is **frozen** in `data/patient_split.csv` (patient, split; git-ignored), drawn before the review because it depends only on the patients and their classes. `data/splits.csv` is copied from it after the review and a new split is never drawn. `StratifiedGroupKFold` was dropped: it gave only 3 different splits over 100 seeds and always left 1 ACR4 patient in validation or test.
@@ -283,6 +283,7 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Final model e2, reason in docs/decisions.md. Test set NOT used yet: 3C runs --final on e1, e2 and e3c (best e3).
 - [x] 3C Final test (real data) — done ONCE, never rerun: test macro-F1 e1 0.131, e2 0.099, e3c 0.135 (chance ~0.24). App checked with e2.
   Grad-CAM described by the user (report section 8). Session 3 approved and pushed on 25 Dec (23 tests pass). Next: session 4.
-- [ ] 4A Report
+- [x] 4A Report — rapport.md complete, src/build_report.py makes report/private/rapport.docx (16 figures, 34 pages), numbers checked in docs/verification_rapport.md.
+  Example grid redrawn after preprocessing; random baseline saved (chance.json). README results still to fill in 4B.
 - [ ] 4B Submission check
 - [ ] 4C Learning material
