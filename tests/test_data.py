@@ -1,8 +1,8 @@
 import numpy as np
 import pandas as pd
 
-from src.data import (corner_text, get_patient_id, mask_text, orient, parse_name, preprocess,
-                      selected_slice_ids, to_unit_square)
+from src.data import (corner_text, get_patient_id, mask_text, nearly_empty, orient, parse_name,
+                      preprocess, selected_slice_ids, to_unit_square)
 
 
 def test_parse_name():
@@ -89,3 +89,20 @@ def test_model_input_does_not_reveal_side_or_text():
     left_breast = breast("left")[:, ::-1].copy()  # text now bottom right...
     left_breast[-31:] = breast("left")[-31:]      # ...real layout: chest right, text left
     assert np.array_equal(preprocess(right_breast), preprocess(left_breast))
+
+
+def test_nearly_empty_ignores_the_text():
+    only_text = np.zeros((311, 226), np.float32)
+    only_text[-12:, 8:136] = 255
+    assert nearly_empty(only_text) and not nearly_empty(breast())
+
+
+def test_augmentation_never_flips():
+    import torch
+    from src.data import build_augment
+    x = torch.zeros(1, 224, 224)
+    x[:, 80:140, 30:60] = 1  # bright on the left only
+    for level in ("light", "strong"):
+        for _ in range(20):
+            y = build_augment(level)(x)
+            assert y[..., :112].sum() > y[..., 112:].sum()

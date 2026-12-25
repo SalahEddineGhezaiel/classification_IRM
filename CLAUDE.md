@@ -174,8 +174,8 @@ report/rapport.md     report/private/ (git-ignored, final Word/PDF)
 - `select_slices.py` and `review.py`, as described in "Lesion selection". Test on fake data that slices containing the shape get the highest scores.
 - The user tests `review.py` on fake data himself before starting on the real images.
 - `split.py`: random split by patient, following the split rule in "The real dataset" (60/20/20, at least 2 patients per class in validation and test). `--freeze` draws it once into `patient_split.csv`; without it, `splits.csv` is copied from the frozen file.
-- Preprocessing: grayscale, clip to the image's 1st-99th percentiles, scale to 0-1, resize to 224x224 with padding, 3 channels, ImageNet normalisation.
-- Light augmentation, train only: horizontal flip, rotation up to 10 degrees, small brightness/contrast change. No vertical flip (anatomically unrealistic). The horizontal flip is justified by left and right breasts.
+- Preprocessing: grayscale, chest oriented to the left, burned-in text masked (both added in 3A), clip to the image's 1st-99th percentiles, scale to 0-1, resize to 224x224 with padding, 3 channels, ImageNet normalisation.
+- Light augmentation, train only: rotation up to 10 degrees, small brightness/contrast change. No flip (changed in 3A, agreed with the user: images are oriented, chest top left).
 - Tests: no patient or duplicate in two splits, all classes in every split, same seed gives the same split.
 
 **1C. Models and training**
@@ -277,7 +277,8 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
   Article 4 added from its abstract (given by the user): trained on BI-RADS but evaluated benign/malignant only. No article reports per-ACR results.
 - [x] 2D Report and README skeleton — report/rapport.md: all 11 sections of 6.2, method/architectures/app written and justified, results [À COMPLÉTER]. README in French.
   Session 2 approved and pushed on 19 Dec (17 tests pass). Next: lesion review by the user, then session 3.
-- [ ] 3A Adapt and explore (real data) — done: loading, EDA, shortcut check, splits, docs. Two shortcuts found by the user (corner text, breast side), fixed in preprocess() with orient() and mask_text(). **Waiting for the user's check of `outputs/private/real/masked_check.png`**, then tick.
+- [x] 3A Adapt and explore (real data) — EDA, splits and docs done. Two shortcuts found by the user (corner text, breast side) fixed in preprocess() with orient() and mask_text(), checked by eye.
+  No random flip any more; 1 nearly empty image (ACR4, not selected) excluded by content. No denoising.
 - [ ] 3B Train (real data)
 - [ ] 3C Final test (real data)
 - [ ] 4A Report

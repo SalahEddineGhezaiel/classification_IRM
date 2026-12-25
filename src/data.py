@@ -4,6 +4,7 @@ parse_name(), get_patient_id() and load_image() are the only functions that
 depend on the format of the real data. Everything else uses them.
 """
 import re
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -106,13 +107,16 @@ def selected_slice_ids(sel):
 
 def images_for(data, which="selected"):
     """Images used for training/evaluation: phases after injection only (W0 has no
-    contrast). which='selected' keeps the reviewed slices, 'all' keeps every slice."""
+    contrast). which='selected' keeps the reviewed slices, 'all' keeps every slice.
+    Nearly empty images are removed in both cases."""
     df = list_images(data)
     df = df[df["phase"] > 0]
     if which == "selected":
         ids, _ = selected_slice_ids(load_selection(data))
         df = df[df["slice_id"].isin(ids)]
-    df = df.copy()
+    with ThreadPoolExecutor(4) as pool:  # reads every image: 4 threads to save time
+        empty = list(pool.map(lambda path: nearly_empty(load_image(path)), df["path"]))
+    df = df[~np.array(empty)].copy()
     df["label"] = df["folder_cls"].map(CLASSES.index)  # the class always comes from the folder
     return df.reset_index(drop=True)
 
@@ -178,6 +182,16 @@ def mask_text(img):
     return img
 
 
+DARK_LEVEL, MIN_VISIBLE = 20, 0.01
+
+
+def nearly_empty(img):
+    """True if almost nothing is left once the text is hidden: under 1% of the pixels are
+    brighter than 20 out of 255. Looks at the pixels only, never at the class. In the real
+    data one image has 0% and every other one has at least 9%, so the limit is not delicate."""
+    return bool((mask_text(img) > DARK_LEVEL).mean() < MIN_VISIBLE)
+
+
 def to_unit_square(img, size=IMAGE_SIZE):
     """Grayscale array -> 1 x size x size tensor in [0, 1].
     Orientation and text come first, so the text does not change the percentiles.
@@ -212,16 +226,16 @@ def preprocess(img):
 
 
 def build_augment(level):
-    """Train only. No vertical flip: a breast upside down is not realistic.
-    Horizontal flip is fine: left and right breasts are mirror images."""
+    """Train only. No flip at all: every image is oriented the same way (chest at the top
+    left), so a flipped image would show an orientation that never appears."""
     from torchvision.transforms import v2
     if level == "none":
         return None
-    steps = [v2.RandomHorizontalFlip(), v2.ColorJitter(brightness=0.1, contrast=0.1)]
+    steps = [v2.ColorJitter(brightness=0.1, contrast=0.1)]
     if level == "light":
-        steps.insert(1, v2.RandomRotation(10))
+        steps.insert(0, v2.RandomRotation(10))
     elif level == "strong":  # + small zoom and shift
-        steps.insert(1, v2.RandomAffine(degrees=10, translate=(0.05, 0.05), scale=(0.95, 1.05)))
+        steps.insert(0, v2.RandomAffine(degrees=10, translate=(0.05, 0.05), scale=(0.95, 1.05)))
     else:
         raise ValueError(f"unknown augmentation level: {level}")
     return v2.Compose(steps)

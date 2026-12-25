@@ -139,8 +139,20 @@ not seen (random guessing: about 0.25).
   for example, is near the left breast only).
 - **Limit:** the margin of the mask can hide a little tissue at the bottom: at most 1.5% of the bright
   pixels of a selected image, 0.03% on average. Tissue already covered by the text is not counted.
-- One ACR4 image is almost black, and nothing is left of it once the text is hidden. It is not
-  selected.
+- **Checked by the student** on 24 processed images (12 random, 12 difficult): every chest is on the
+  left, no text remains, no lesion is hidden.
+- **Limit (accepted):** in some difficult cases where the breast reaches the bottom of the image (a few
+  ACR3 and ACR4), the bottom-left mask cuts a small part of the edge or tip of the breast.
+
+**No random flip in the augmentation (any level).** All images are now oriented the same way, so a
+flip would create an orientation that never appears in validation, test or the app. Rotation,
+brightness and contrast stay, plus zoom and shift for "strong".
+
+**Nearly empty images are excluded from every experiment** (`nearly_empty()`, called by
+`images_for()`): once the text is hidden, less than 1% of the pixels are brighter than 20 out of 255.
+The rule never looks at the class.
+- Removed after injection: ACR2 0, ACR3 0, ACR4 1, ACR5 0. The image was not in the selected set.
+- The limit is not delicate: that image has 0% such pixels, every other one has at least 9%.
 
 **No denoising of the model input.** The images are not corrupted, and smoothing could remove small
 lesions or their edges. The clip to the 1st-99th percentiles already handles extreme pixels.

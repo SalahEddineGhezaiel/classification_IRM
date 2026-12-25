@@ -406,6 +406,11 @@ l'application. Elle applique les étapes suivantes :
 6. **3 canaux et normalisation ImageNet** (moyenne et écart-type des images ImageNet), car les
    poids pré-entraînés de ResNet18 ont appris sur des images normalisées ainsi.
 
+**Images presque vides :** une image est exclue de toutes les expériences si, une fois le texte masqué,
+moins de 1 % de ses pixels dépassent 20 sur 255. La règle ne regarde que le contenu, jamais la classe.
+Elle retire une seule image après injection (ACR4, hors sélection) : ses pixels visibles sont à 0 %,
+contre au moins 9 % pour toutes les autres.
+
 **Réduction du bruit :** aucun débruitage n'est appliqué à l'entrée du modèle. Aucune image n'est
 corrompue, et un lissage pourrait effacer de petites lésions ou leurs contours. L'écrêtage aux
 percentiles limite déjà l'effet des pixels extrêmes. Le lissage n'est utilisé que pour le score de
@@ -416,11 +421,11 @@ rehaussement.
 L'augmentation est appliquée **à l'entraînement seulement**. La validation et le test voient les
 images telles quelles.
 - **Légère** (par défaut) :
-  - symétrie horizontale : le sein gauche et le sein droit sont des images miroir ;
   - rotation jusqu'à 10 degrés ;
   - petite variation de luminosité et de contraste (10 %).
 - **Forte** (e3c) : en plus, un petit zoom (95 à 105 %) et un décalage de 5 %.
-- **Pas de symétrie verticale** : un sein à l'envers n'est pas réaliste.
+- **Aucune symétrie**, ni horizontale ni verticale : toutes les images sont déjà orientées de la même
+  façon (section 4.3). Une symétrie créerait une orientation qui n'apparaît jamais.
 
 ### 4.5 Déséquilibre des classes
 
@@ -621,7 +626,9 @@ Choix :
   entre les classes. L'orientation commune supprime le sens de l'image, mais pas toutes les
   différences entre un sein gauche et un sein droit (le cœur, par exemple).
 - Le masque du texte peut cacher un peu de tissu en bas de l'image : au plus 1,5 % des pixels clairs
-  d'une image sélectionnée, sans compter le tissu déjà recouvert par le texte.
+  d'une image sélectionnée, sans compter le tissu déjà recouvert par le texte. Sur quelques coupes
+  ACR3 et ACR4 où le sein atteint le bas de l'image, le masque en bas à gauche coupe une petite partie
+  du bord ou de la pointe du sein. Aucune lésion n'est cachée sur les 24 images vérifiées à l'œil.
 - La validation et le test n'ont pas la même difficulté : aucune coupe ACR4 de validation n'est
   marquée « lésion », contre 14 sur 33 dans le test.
 - Images JPEG 8 bits issues d'une conversion DICOM, souvent écrêtées à 255.
