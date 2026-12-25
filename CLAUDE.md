@@ -289,4 +289,5 @@ When the user says "teach me the project": go through `docs/code_guide.md` one f
 - [x] 4B Submission check — README done, clean install OK (GPU and CPU), no image or real filename in the history, `python -m src.make_submission` builds submission/classification_IRM.zip (46 MB).
   Rerun it after any change to the report or docs. 4B approved and pushed on 25 Dec (26 tests pass). To do by the user: invite the professor, final reading of the Word report. Next: 4C.
   **This repo stays private and must never be made public: patient numbers are in its history. The professor gets access as a collaborator.**
-- [ ] 4C Learning material
+- [x] 4C Learning material — docs/code_guide.md (English) and docs/oral_notes.md (French, 34 questions, git-ignored). All numbers and 35 code extracts checked by script.
+  Next: user approval and push, then rerun `python -m src.make_submission` so the zip contains the guide.
