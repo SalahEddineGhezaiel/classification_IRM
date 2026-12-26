@@ -205,7 +205,8 @@ binaires ci-dessus.
 - Le transfer learning depuis ImageNet est l'approche la plus courante quand les données sont
   peu nombreuses ([1], [2], [3]). C'est la raison des approches 2 et 3.
 - Le fine-tuning progressif (tête seule, puis dernières couches avec un petit taux
-  d'apprentissage) est utilisé dans [2]. C'est ce que fait notre approche 3.
+  d'apprentissage) est utilisé dans [2]. Contrairement à [2], `layer4` et la nouvelle tête sont
+  entraînés ensemble dès le début, à partir des poids ImageNet.
 - La prise de contraste est l'information clé en IRM dynamique ([1] met les phases dans les
   canaux). Nous l'utilisons pour sélectionner les coupes avec lésion (soustraction W0 / phase
   précoce).
@@ -507,7 +508,8 @@ de patientes.
 
 ### 5.3 Approche 3 : amélioration par étapes
 
-Chaque expérience part d'une précédente et change peu de choses, pour mesurer l'effet de chaque
+Chaque expérience reprend la **configuration** d'une précédente, pas ses poids entraînés : elle repart des
+poids ImageNet, avec une nouvelle tête. Elle change peu de choses, pour mesurer l'effet de chaque
 changement. e3a et e3b changent **une seule chose**. e3c en change deux, dont les effets ne peuvent donc
 pas être séparés.
 
@@ -898,6 +900,8 @@ validation, une seule image ACR5 correcte est affichée. Les autres classes ont 
 - Sa résolution est faible (7 x 7 pour ResNet18).
 - Les gradients sont moyennés en un poids par carte. Une zone peut donc apparaître sur la carte
   sans avoir réellement contribué au score.
+- Chaque carte est mise à l'échelle de son propre maximum. Une zone rouge apparaît donc même quand
+  l'indice est faible.
 - Une carte plausible ne prouve pas que le modèle a raisonné comme un radiologue.
 - La lecture porte sur 19 images seulement, faite par une seule personne qui connaissait la vraie classe et
   la prédiction (elles sont écrites sur la figure).
@@ -909,14 +913,14 @@ donne pas d'explication claire de ces erreurs, puisque les cartes correctes et f
 
 Application **Streamlit** (`streamlit run app.py`). Elle permet de :
 1. charger une image IRM (JPEG ou PNG) ;
-2. afficher l'image prétraitée (224 x 224) ;
+2. afficher l'image originale et, à côté, l'image prétraitée (224 x 224) ;
 3. obtenir la classe ACR prédite et les **scores des 4 catégories** (diagramme en barres) ;
 4. voir la **carte Grad-CAM** superposée à l'image.
 
 Choix :
 - Le modèle est chargé **une seule fois** (cache) et n'est jamais réentraîné.
 - Le prétraitement est le **même** que pour l'entraînement : un test vérifie que l'application
-  donne exactement les mêmes scores que `evaluate.py`.
+  donne les mêmes scores que `evaluate.py`, à 1e-5 près, sur des images synthétiques.
 - Un fichier invalide affiche un message d'erreur clair. Les images envoyées restent en mémoire et
   ne sont jamais enregistrées.
 - Messages permanents :
@@ -927,7 +931,7 @@ Choix :
 La figure 16 montre l'application avec le modèle final. L'image a été tirée au hasard dans la validation.
 Le modèle **se trompe** sur cet exemple : il prédit ACR4 alors que la vraie classe est ACR5.
 
-[Figure 16 (privée) : Application avec le modèle final, sur une image de validation tirée au hasard (vraie classe ACR5, prédiction ACR4)](../outputs/private/real/app.png)
+[Figure 16 (privée) : Application avec le modèle final, sur une image de validation tirée au hasard (vraie classe ACR5, prédiction ACR4) (capture prise avant l'ajout de l'image originale)](../outputs/private/real/app.png)
 
 L'application sert à montrer le fonctionnement du pipeline. Comme le modèle ne généralise pas
 (section 7.5), ses prédictions n'ont **aucune valeur médicale**.
@@ -971,8 +975,8 @@ L'application sert à montrer le fonctionnement du pipeline. Comme le modèle ne
   incertaines.
 - **Voir les raccourcis.** Les statistiques globales n'avaient rien montré. C'est en regardant les images que
   le texte et le côté du sein ont été repérés.
-- **Protéger les données.** Les images réelles ne devaient ni être publiées ni être envoyées à un service
-  externe. Les scripts n'affichent que des nombres, et les figures avec IRM restent hors de GitHub.
+- **Protéger les données.** Les images réelles ne devaient pas être publiées.
+  Les scripts n'affichent que des nombres, et les figures avec IRM restent hors de GitHub.
 - **Accepter un mauvais résultat.** Le test a été utilisé une seule fois, et rien n'a été modifié ensuite pour
   améliorer le score.
 

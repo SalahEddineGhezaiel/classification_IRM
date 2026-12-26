@@ -41,8 +41,10 @@ if uploaded is not None:
         st.stop()
 
     st.subheader(f"Classe prédite : {result['class']}")
-    left, right = st.columns(2)
-    left.image(result["gray"], caption="Image prétraitée (224 x 224)", clamp=True)
+    left, middle, right = st.columns(3)
+    left.image(uploaded, caption="Image originale")
+    middle.image(result["gray"], clamp=True,
+                 caption="Image prétraitée (224 x 224, thorax à gauche, texte masqué)")
     right.image(overlay(result["gray"], result["cam"]), caption="Grad-CAM", clamp=True)
     st.bar_chart(pd.Series(result["scores"], name="score"))
     st.caption("Grad-CAM montre les zones qui ont le plus influencé la prédiction. "

@@ -484,6 +484,9 @@ MLflow is a tool that stores the settings and the scores of each run.
 | `e3b_weighted` | Like e3a, with class weights |
 | `e3c_augment` | Like e3a, with strong augmentation and more weight decay |
 
+"Like" means the same settings, not the same trained weights. Every ResNet18 run starts again from the
+ImageNet weights with a new head. In e3, `layer4` and the head learn together from the first epoch.
+
 **Main functions**
 - `get_frames(cfg, data)`: gives the training and validation images.
 - `make_optimizer(model, cfg)`: chooses which weights learn, and how fast.
