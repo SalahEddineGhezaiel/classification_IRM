@@ -27,7 +27,7 @@ CONFIDENTIEL : rapport.docx contient des images IRM et data/ des numéros de pat
 Ne pas publier ce dossier.
 
 GitHub : {GITHUB}
-Le dépôt GitHub est privé pour protéger la confidentialité des données : l'accès est donné sur invitation.
+Le dépôt GitHub est public. Il ne contient ni les images IRM ni le jeu de données, qui sont confidentiels.
 Rapport : rapport.docx
 Modèle final : {FINAL_MODEL.as_posix()} (poids, classes et paramètres de prétraitement)
 

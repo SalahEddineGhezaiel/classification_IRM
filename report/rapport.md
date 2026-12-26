@@ -996,13 +996,16 @@ Claude Code (Anthropic) a été utilisé comme assistant pour :
 - lancer les scripts ;
 - rédiger et structurer ce rapport, y compris des propositions d'analyse à partir des résultats enregistrés.
 
+Claude (chat) a aussi été utilisé pour vérifier les comptes rendus d'avancement et préparer les instructions
+données à Claude Code.
+
 L'étudiant a :
 - examiné à la main les 1612 coupes ;
 - repéré les deux raccourcis sur les images ;
 - décrit les cartes Grad-CAM ;
 - relu et validé les choix.
 
-Les images réelles n'ont pas été montrées à l'assistant : il n'a lu que des nombres et des graphiques sans
+Les images réelles n'ont pas été montrées à Claude Code : il n'a lu que des nombres et des graphiques sans
 IRM. L'étudiant reste responsable de la compréhension et de la justification du code remis.
 
 ## 11. Conclusion et références

@@ -17,7 +17,7 @@ Le rapport est dans [`report/rapport.md`](report/rapport.md), sans les images IR
 
 ## Confidentialité
 
-- Le dépôt GitHub est privé pour protéger la confidentialité des données : l'accès est donné sur invitation.
+- Le dépôt GitHub est public. Il ne contient ni les images IRM ni le jeu de données, qui sont confidentiels.
 - Les images IRM ne sont **pas** dans ce dépôt et ne doivent jamais y être ajoutées.
 - Git ignore `data/`, `models/`, `outputs/private/`, `report/private/` et `submission/`.
 - Les figures qui contiennent des IRM sont seulement dans le rapport Word remis sur Google Classroom.
@@ -172,6 +172,7 @@ validation**, avant d'utiliser le test.
 - `outputs/results/real/`, `outputs/logs/real/` et `outputs/figures/real/` : métriques, journaux par
   époque, courbes et matrices de confusion.
 - [`docs/decisions.md`](docs/decisions.md) : les choix méthodologiques et leurs raisons.
+- [`docs/code_guide.md`](docs/code_guide.md) : explication simple du code, fichier par fichier (en anglais).
 
 Chaque nouvel entraînement est aussi enregistré dans MLflow, dans la base locale `mlflow.db`. Cette base
 n'est pas fournie. Pour consulter vos propres exécutions :

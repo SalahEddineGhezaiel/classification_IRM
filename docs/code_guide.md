@@ -536,7 +536,8 @@ From `src/train.py`:
             elif epoch - best_epoch >= cfg["patience"]:
                 break  # early stopping: no progress for `patience` epochs
 ```
-We save the model only when validation improves. After 5 epochs without progress, we stop: this is early
+We save the model only when validation improves. After 5 epochs without progress for the ResNet18
+experiments, and 8 for e1 (the small CNN), we stop: this is early
 stopping (arrêt anticipé). For e2, the best epoch is 2, so training stopped at epoch 7.
 The saved file is a checkpoint (point de sauvegarde): weights, settings, class order and preprocessing.
 
